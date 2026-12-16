@@ -1,0 +1,42 @@
+{"version": 1, "columnas": ["geo", "unit", "TIME_PERIOD", "OBS_VALUE", "X2"], "filas": 40, "pregunta": "", "pasos": [{"id": "s1", "entrada": null, "op": "Fuente"}, {"id": "f2", "entrada": "s1", "op": {"Categoria": {"columna": "geo", "valor": "Spain"}}}, {"id": "t3", "entrada": "f2", "op": {"Tabla": {"modo": "select", "columnas": ["geo", "unit", "TIME_PERIOD", "OBS_VALUE"]}}}, {"id": "f4", "entrada": "s1", "op": {"Categoria": {"columna": "geo", "valor": "Germany"}}}, {"id": "t5", "entrada": "f4", "op": {"Tabla": {"modo": "select", "columnas": ["geo", "unit", "TIME_PERIOD", "OBS_VALUE", "X2"]}}}, {"id": "c6", "entrada": "t3", "op": {"Calcular": {"columna": "TIME_PERIOD", "operador": "linear", "operando": {"Modelo": {"objetivo": "OBS_VALUE", "extras": []}}, "nombre": "prediccion"}}}], "posiciones": {"s1": [0, 180], "f2": [285, 0], "t3": [565, 0], "f4": [285, 390], "t5": [565, 390], "c6": [890, 105]}, "seleccion": "c6"}
+geo,unit,TIME_PERIOD,OBS_VALUE,X2
+Spain,"Current prices, million euro",2016,5,2
+Spain,"Current prices, million euro",2017,7,0
+Spain,"Current prices, million euro",2018,13,1
+Spain,"Current prices, million euro",2019,23,2
+Spain,"Current prices, million euro",2020,37,0
+Spain,"Current prices, million euro",2021,55,1
+Spain,"Current prices, million euro",2022,77,2
+Spain,"Current prices, million euro",2023,103,0
+Spain,"Current prices, million euro",2024,133,1
+Spain,"Current prices, million euro",2025,167,2
+Spain,Index,2016,5,0
+Spain,Index,2017,7,1
+Spain,Index,2018,13,2
+Spain,Index,2019,23,0
+Spain,Index,2020,37,1
+Spain,Index,2021,55,2
+Spain,Index,2022,77,0
+Spain,Index,2023,103,1
+Spain,Index,2024,133,2
+Spain,Index,2025,167,0
+Germany,"Current prices, million euro",2025,82,1
+Germany,"Current prices, million euro",2024,65,2
+Germany,"Current prices, million euro",2023,50,0
+Germany,"Current prices, million euro",2022,37,1
+Germany,"Current prices, million euro",2021,26,2
+Germany,"Current prices, million euro",2020,17,0
+Germany,"Current prices, million euro",2019,10,1
+Germany,"Current prices, million euro",2018,5,2
+Germany,"Current prices, million euro",2017,2,0
+Germany,"Current prices, million euro",2016,1,1
+Germany,Index,2025,82,2
+Germany,Index,2024,65,0
+Germany,Index,2023,50,1
+Germany,Index,2022,37,2
+Germany,Index,2021,26,0
+Germany,Index,2020,17,1
+Germany,Index,2019,10,2
+Germany,Index,2018,5,0
+Germany,Index,2017,2,1
+Germany,Index,2016,1,2

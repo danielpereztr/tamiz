@@ -1,0 +1,7 @@
+{"version":1,"filas":5,"columnas":["id","aciertos"],"pregunta":"¿Cómo cambia la media al filtrar? Cambia el umbral y compara las dos ramas.","pasos":[{"id":"s1","entrada":null,"op":"Fuente"},{"id":"c2","entrada":"s1","op":{"Calcular":{"columna":"aciertos","operador":"multiply","operando":{"Numero":2.0},"nombre":"puntos"}}},{"id":"m3","entrada":"c2","op":{"Resumir":{"columna":"puntos","medida":"Media"}}},{"id":"f4","entrada":"c2","op":{"Filtrar":{"columna":"puntos","condicion":{"Comparar":["ge",6.0]}}}},{"id":"m5","entrada":"f4","op":{"Resumir":{"columna":"puntos","medida":"Media"}}}],"posiciones":{"c2":[290.0,0.0],"f4":[580.0,150.0],"m3":[580.0,0.0],"m5":[870.0,150.0],"s1":[0.0,0.0]},"seleccion":"f4"}
+id,aciertos
+1,1
+2,2
+3,
+4,3
+5,4

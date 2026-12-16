@@ -1,0 +1,380 @@
+# Fichas «¿Qué hace esta operación?» · español
+#
+# Una ficha por operación de vs_contract::OPERATIONS. El prefijo de cada
+# clave es el help_key del catálogo (operation.<id>). Campos obligatorios
+# (los comprueba una prueba): nombre, pregunta, resumen, sinonimos,
+# significado, entrada, salida, ejemplo, ausentes, limite, formula, supuestos.
+#
+# Ejemplo interactivo: paso.1, paso.2… con el formato
+#   valores | posiciones resaltadas (desde 0) | explicación
+# Los valores son texto escrito a mano («—» es un dato ausente). La interfaz
+# no calcula nada con ellos: solo los muestra y resalta.
+# Todos los ejemplos están comprobados con R (quantile type 7, var, sd).
+
+# ── Tabla de datos ──────────────────────────────────────────────────────
+operation.source.nombre = Tabla de datos
+operation.source.pregunta = ¿Con qué datos trabajo?
+operation.source.resumen = Tabla de partida de Excel o CSV.
+operation.source.sinonimos = tabla datos excel xlsx csv archivo abrir importar origen fuente
+operation.source.significado = Es la tabla tal como está en el archivo. Ningún paso la modifica: cada operación crea una tabla o un resultado nuevo a partir de ella.
+operation.source.entrada = Un rango de Excel con encabezados opcionales o un CSV con nombres de columna.
+operation.source.salida = Una tabla con sus filas y columnas, y el número de datos ausentes por columna.
+operation.source.ejemplo = Un CSV con 12 filas y las columnas id, horas_estudio y aciertos. Dos filas no tienen dato en aciertos.
+operation.source.ausentes = Una celda vacía se lee como dato ausente. Se cuenta por columna y se conserva en la tabla.
+operation.source.limite = En esta versión las columnas son numéricas, con punto decimal y separadas por comas.
+operation.source.formula = Sin fórmula: la tabla se lee, no se calcula.
+operation.source.supuestos = Cada fila es un caso y cada columna una variable medida en todos los casos.
+operation.source.paso.1 = 1 2 — 3 | | Así llega la columna aciertos de cuatro filas. La tercera no tiene dato.
+
+# ── Calcular columna ────────────────────────────────────────────────────
+operation.derive.nombre = Calcular columna
+operation.derive.pregunta = ¿Cómo obtengo una variable nueva a partir de otras?
+operation.derive.resumen = Transforma valores o predice una variable con regresión lineal o red neuronal.
+operation.derive.sinonimos = calcular columna nueva variable derivar formula transformar multiplicar producto por veces sumar restar dividir escalar puntos convertir regresión lineal múltiple logística clasificación red neuronal dos capas predecir modelo raíz logaritmo absoluto cuadrado
+operation.derive.significado = Elige un operador para transformar X. Para predecir Y conecta una o más predictoras a X. La regresión logística estima la probabilidad de la clase 1. La regresión lineal y las redes predicen un valor numérico.
+operation.derive.entrada = Una variable para raíz, cuadrado, logaritmo o valor absoluto. Para modelos se necesitan al menos diez pares completos de X e Y.
+operation.derive.salida = La variable calculada y las columnas que marques en «Incluir otras variables».
+operation.derive.ejemplo = puntos = aciertos × 2. Una fila con 3 aciertos obtiene 6 puntos; una fila sin dato queda sin dato.
+operation.derive.ausentes = La transformación conserva ausentes. El modelo aprende de pares completos y puede predecir si solo falta Y.
+operation.derive.limite = El logaritmo exige X positiva y la raíz admite cero. Los modelos reservan cada quinto par para validación. Evita usar como entrada una transformación de Y.
+operation.derive.formula = La regresión estima Y = a + b × X. La red combina neuronas con activación tanh y ajusta sus pesos para reducir el error.
+operation.derive.supuestos = Compara el error de validación con predecir la media. En series temporales o datos agrupados esta partición puede dar una impresión demasiado optimista.
+operation.derive.paso.1 = 1 2 — 3 | | Columna aciertos de cuatro filas.
+operation.derive.paso.2 = 2 4 — 6 | 0 1 3 | Cada valor se multiplica por 2: 1 × 2 = 2, 2 × 2 = 4, 3 × 2 = 6.
+operation.derive.paso.3 = 2 4 — 6 | 2 | La fila sin dato sigue sin dato: no hay nada que multiplicar.
+
+# ── Filtrar filas ───────────────────────────────────────────────────────
+operation.filter.nombre = Filtrar filas
+operation.filter.pregunta = ¿Qué casos cumplen una condición?
+operation.filter.resumen = Conserva solo las filas que cumplen una condición; las demás se cuentan aparte.
+operation.filter.sinonimos = filtrar filas seleccionar condicion umbral excluir quitar mayor menor igual distinto entre rango presente ausente subconjunto casos
+operation.filter.significado = Compara cada fila con una condición y deja pasar las que la cumplen. No borra nada de los datos: los pasos siguientes solo ven las filas conservadas.
+operation.filter.entrada = Una tabla y una condición sobre una columna: comparar con un número (=, ≠, <, ≤, >, ≥), estar entre dos valores, o tener o no tener dato.
+operation.filter.salida = Una tabla con menos filas o las mismas. El motor cuenta por separado las que no cumplen y las que no tienen dato.
+operation.filter.ejemplo = puntos ≥ 4 sobre 2, 4, —, 6 y 8 conserva 4, 6 y 8. El 2 sale por no cumplir y la fila sin dato sale por ausencia.
+operation.filter.ausentes = Una fila sin dato no cumple ninguna comparación. Solo la conservan «tiene dato» (no) o «sin dato» (sí). Siempre se cuenta aparte.
+operation.filter.limite = La igualdad compara el valor guardado exactamente: 0,1 + 0,2 puede no ser igual a 0,3.
+operation.filter.formula = conservar fila si condición(columna(fila)) es verdadera
+operation.filter.supuestos = Al filtrar cambia el grupo que describes. Los resúmenes posteriores hablan solo de las filas conservadas.
+operation.filter.paso.1 = 2 4 — 6 8 | | Columna puntos de cinco filas. La condición es puntos ≥ 4.
+operation.filter.paso.2 = 2 4 — 6 8 | 1 3 4 | 4, 6 y 8 cumplen la condición: se conservan.
+operation.filter.paso.3 = 2 4 — 6 8 | 0 | El 2 no cumple: sale por valor.
+operation.filter.paso.4 = 2 4 — 6 8 | 2 | La fila sin dato no se puede comparar: sale por ausencia y se cuenta aparte. Quedan 3 de 5 filas.
+
+# ── Media ───────────────────────────────────────────────────────────────
+operation.mean.nombre = Media
+operation.mean.pregunta = ¿Cuánto vale cada caso si repartimos el total a partes iguales?
+operation.mean.resumen = Promedio de una columna, omitiendo los datos ausentes.
+operation.mean.sinonimos = media promedio mean average centro tendencia central resumen tipico
+operation.mean.significado = Suma los valores válidos y divide entre cuántos son. Es el punto de equilibrio de los datos: los valores extremos la desplazan.
+operation.mean.entrada = Una tabla y una columna numérica.
+operation.mean.salida = Un número en la unidad de la columna, junto con n (valores válidos) y los ausentes omitidos.
+operation.mean.ejemplo = Con 4, 6 y 8 la suma es 18 y n es 3, así que la media es 18 / 3 = 6.
+operation.mean.ausentes = Los datos ausentes no cuentan en la suma ni en n. Se informa cuántos se omitieron.
+operation.mean.limite = Si no queda ningún valor válido no hay media: el paso lo indica y señala el filtro que dejó la tabla vacía.
+operation.mean.formula = media = ∑ valores válidos / n
+operation.mean.supuestos = Describe solo las filas que llegan al paso. Con valores muy extremos conviene compararla con la mediana.
+operation.mean.paso.1 = 4 6 — 8 | | Cuatro filas, una sin dato.
+operation.mean.paso.2 = 4 6 — 8 | 0 1 3 | Se suman los valores válidos: 4 + 6 + 8 = 18.
+operation.mean.paso.3 = 4 6 — 8 | 2 | La fila sin dato se omite: n = 3, no 4.
+operation.mean.paso.4 = 4 6 — 8 | 0 1 3 | Media = 18 / 3 = 6.
+
+# ── Mediana ─────────────────────────────────────────────────────────────
+operation.median.nombre = Mediana
+operation.median.pregunta = ¿Qué valor queda en el centro?
+operation.median.resumen = Valor central de los datos ordenados; resiste a los valores extremos.
+operation.median.sinonimos = mediana centro central medio median percentil 50 q2 robusto tipico
+operation.median.significado = Ordena los valores válidos y toma el del centro. Si hay dos centrales, calcula su promedio. La mitad de los valores queda por debajo y la otra mitad por encima.
+operation.median.entrada = Una tabla y una columna numérica.
+operation.median.salida = Un número en la unidad de la columna, con n válidos, ausentes y las posiciones centrales que usó el motor.
+operation.median.ejemplo = En 2, 4, 6 y 40 los centrales son 4 y 6: la mediana es 5. La media es 13. El 40 desplaza mucho más la media que la mediana.
+operation.median.ausentes = Los datos ausentes no se ordenan ni cuentan en n. Se informa cuántos faltan.
+operation.median.limite = Sin ningún valor válido no hay mediana. Con tablas grandes el motor ordena todos los valores, no solo la página visible.
+operation.median.formula = posición = (n − 1) · 0,5 + 1; si cae entre dos valores, se interpola linealmente (R type 7).
+operation.median.supuestos = Solo usa el orden de los valores. Conserva la unidad de la variable.
+operation.median.paso.1 = 6 40 2 4 | | Cuatro valores de ejemplo, sin ordenar.
+operation.median.paso.2 = 2 4 6 40 | | Primero se ordenan de menor a mayor.
+operation.median.paso.3 = 2 4 6 40 | 1 2 | Hay un número par de valores: los dos centrales son 4 y 6.
+operation.median.paso.4 = 2 4 6 40 | 1 2 | La mediana es su promedio: (4 + 6) / 2 = 5.
+operation.median.paso.5 = 2 4 6 40 | 3 | La media sería (2 + 4 + 6 + 40) / 4 = 13. El 40 arrastra la media; la mediana sigue en 5.
+
+# ── Recuento de válidos ─────────────────────────────────────────────────
+operation.count_valid.nombre = Recuento de válidos
+operation.count_valid.pregunta = ¿Cuántos casos tienen dato?
+operation.count_valid.resumen = Cuenta los valores no ausentes de una columna.
+operation.count_valid.sinonimos = recuento contar cuantos n numero validos casos frecuencia tamaño count
+operation.count_valid.significado = Cuenta las filas que tienen un valor en la columna. Es el n que usan los demás resúmenes.
+operation.count_valid.entrada = Una tabla y una columna.
+operation.count_valid.salida = Un número entero mayor o igual que cero.
+operation.count_valid.ejemplo = En 3, —, 5, — y 7 hay 3 valores válidos.
+operation.count_valid.ausentes = Los ausentes no se cuentan aquí: para eso está «Recuento de ausentes».
+operation.count_valid.limite = Puede dar cero sin error: una tabla vacía tiene 0 valores válidos.
+operation.count_valid.formula = n = número de filas con dato en la columna
+operation.count_valid.supuestos = Cuenta filas que llegan al paso, no filas del archivo original.
+operation.count_valid.paso.1 = 3 — 5 — 7 | | Cinco filas, dos sin dato.
+operation.count_valid.paso.2 = 3 — 5 — 7 | 0 2 4 | Se cuentan las que tienen valor: n = 3.
+
+# ── Recuento de ausentes ────────────────────────────────────────────────
+operation.count_missing.nombre = Recuento de ausentes
+operation.count_missing.pregunta = ¿Cuántos casos no tienen dato?
+operation.count_missing.resumen = Cuenta las celdas vacías de una columna.
+operation.count_missing.sinonimos = ausentes faltan vacios perdidos missing na sin dato contar recuento
+operation.count_missing.significado = Cuenta las filas sin valor en la columna. Ayuda a saber cuánta información falta antes de resumir.
+operation.count_missing.entrada = Una tabla y una columna.
+operation.count_missing.salida = Un número entero mayor o igual que cero.
+operation.count_missing.ejemplo = En 3, —, 5, — y 7 hay 2 datos ausentes.
+operation.count_missing.ausentes = Es justo lo que cuenta: no omite nada.
+operation.count_missing.limite = Puede dar cero sin error.
+operation.count_missing.formula = ausentes = número de filas sin dato en la columna
+operation.count_missing.supuestos = Una celda vacía en el CSV es un dato ausente; un 0 es un valor.
+operation.count_missing.paso.1 = 3 — 5 — 7 | 1 3 | Las filas sin dato son 2.
+
+# ── Suma ────────────────────────────────────────────────────────────────
+operation.sum.nombre = Suma
+operation.sum.pregunta = ¿Cuánto suman todos los valores?
+operation.sum.resumen = Total de los valores válidos de una columna.
+operation.sum.sinonimos = suma total sumar acumulado sum adicion
+operation.sum.significado = Suma los valores válidos de la columna. El motor usa una suma compensada para no perder precisión con muchos valores.
+operation.sum.entrada = Una tabla y una columna numérica.
+operation.sum.salida = Un número en la unidad de la columna.
+operation.sum.ejemplo = En 2, 4, — y 6 la suma es 12.
+operation.sum.ausentes = Los datos ausentes se omiten; no cuentan como cero.
+operation.sum.limite = Sin valores válidos no hay suma: el paso lo indica.
+operation.sum.formula = suma = ∑ valores válidos
+operation.sum.supuestos = Sumar tiene sentido si la variable es una cantidad acumulable.
+operation.sum.paso.1 = 2 4 — 6 | 0 1 3 | 2 + 4 + 6 = 12. La fila sin dato se omite.
+
+# ── Mínimo ──────────────────────────────────────────────────────────────
+operation.min.nombre = Mínimo
+operation.min.pregunta = ¿Cuál es el valor más bajo?
+operation.min.resumen = Valor más pequeño de una columna.
+operation.min.sinonimos = minimo menor mas bajo min extremo inferior
+operation.min.significado = Devuelve el valor válido más pequeño.
+operation.min.entrada = Una tabla y una columna numérica.
+operation.min.salida = Un número en la unidad de la columna.
+operation.min.ejemplo = En 7, 3, — y 9 el mínimo es 3.
+operation.min.ausentes = Los datos ausentes se omiten.
+operation.min.limite = Sin valores válidos no hay mínimo.
+operation.min.formula = mínimo = el menor de los valores válidos
+operation.min.supuestos = Un único valor extremo lo determina por completo.
+operation.min.paso.1 = 7 3 — 9 | 1 | El menor de los valores válidos es 3.
+
+# ── Máximo ──────────────────────────────────────────────────────────────
+operation.max.nombre = Máximo
+operation.max.pregunta = ¿Cuál es el valor más alto?
+operation.max.resumen = Valor más grande de una columna.
+operation.max.sinonimos = maximo mayor mas alto max extremo superior tope
+operation.max.significado = Devuelve el valor válido más grande.
+operation.max.entrada = Una tabla y una columna numérica.
+operation.max.salida = Un número en la unidad de la columna.
+operation.max.ejemplo = En 7, 3, — y 9 el máximo es 9.
+operation.max.ausentes = Los datos ausentes se omiten.
+operation.max.limite = Sin valores válidos no hay máximo.
+operation.max.formula = máximo = el mayor de los valores válidos
+operation.max.supuestos = Un único valor extremo lo determina por completo.
+operation.max.paso.1 = 7 3 — 9 | 3 | El mayor de los valores válidos es 9.
+
+# ── Rango ───────────────────────────────────────────────────────────────
+operation.range.nombre = Rango
+operation.range.pregunta = ¿Cuánto separa el valor más alto del más bajo?
+operation.range.resumen = Máximo menos mínimo: la amplitud total.
+operation.range.sinonimos = rango recorrido amplitud dispersion diferencia maximo minimo range
+operation.range.significado = Resta el mínimo al máximo. Mide cuánto se extienden los datos, pero solo mira los dos extremos.
+operation.range.entrada = Una tabla y una columna numérica.
+operation.range.salida = Un número en la unidad de la columna, junto con el mínimo y el máximo usados.
+operation.range.ejemplo = En 7, 3 y 9 el rango es 9 − 3 = 6.
+operation.range.ausentes = Los datos ausentes se omiten.
+operation.range.limite = Sin valores válidos no hay rango. Con un solo valor el rango es 0.
+operation.range.formula = rango = máximo − mínimo
+operation.range.supuestos = Muy sensible a valores extremos; el rango intercuartílico es más estable.
+operation.range.paso.1 = 7 3 9 | 1 2 | Mínimo 3 y máximo 9.
+operation.range.paso.2 = 7 3 9 | 1 2 | Rango = 9 − 3 = 6.
+
+# ── Cuartiles ───────────────────────────────────────────────────────────
+operation.quartiles.nombre = Cuartiles
+operation.quartiles.pregunta = ¿Dónde se cortan los datos en cuatro partes iguales?
+operation.quartiles.resumen = Q1, mediana y Q3: los tres puntos que dividen los datos en cuartos.
+operation.quartiles.sinonimos = cuartiles q1 q3 cuantiles percentiles caja posicion cuarto distribucion
+operation.quartiles.significado = Ordena los valores y busca tres cortes: Q1 deja una cuarta parte por debajo, la mediana la mitad y Q3 tres cuartas partes.
+operation.quartiles.entrada = Una tabla y una columna numérica.
+operation.quartiles.salida = Tres números (Q1, mediana, Q3) en la unidad de la columna, con las posiciones usadas.
+operation.quartiles.ejemplo = Con 1, 2, 3, 4, 5, 6, 7 y 8: Q1 = 2,75, mediana = 4,5 y Q3 = 6,25.
+operation.quartiles.ausentes = Los datos ausentes no se ordenan ni cuentan en n.
+operation.quartiles.limite = Sin valores válidos no hay cuartiles. Otros programas pueden usar otra regla y dar valores algo distintos.
+operation.quartiles.formula = posición(p) = (n − 1) · p + 1, con p = 0,25, 0,5 y 0,75; interpolación lineal entre vecinos (R type 7).
+operation.quartiles.supuestos = Solo usa el orden de los valores. Indica siempre la regla al compararlos con otro programa.
+operation.quartiles.paso.1 = 1 2 3 4 5 6 7 8 | | Ocho valores ordenados.
+operation.quartiles.paso.2 = 1 2 3 4 5 6 7 8 | 1 2 | Q1: posición (8 − 1) · 0,25 + 1 = 2,75, entre 2 y 3: 2 + 0,75 · (3 − 2) = 2,75.
+operation.quartiles.paso.3 = 1 2 3 4 5 6 7 8 | 3 4 | Mediana: posición 4,5, entre 4 y 5: 4,5.
+operation.quartiles.paso.4 = 1 2 3 4 5 6 7 8 | 5 6 | Q3: posición 6,25, entre 6 y 7: 6 + 0,25 · (7 − 6) = 6,25.
+
+# ── Percentil ───────────────────────────────────────────────────────────
+operation.percentile.nombre = Percentil
+operation.percentile.pregunta = ¿Qué valor deja por debajo un porcentaje dado de casos?
+operation.percentile.resumen = Valor que deja por debajo el porcentaje que elijas (de 0 a 100).
+operation.percentile.sinonimos = percentil cuantil porcentaje posicion p90 p10 umbral corte
+operation.percentile.significado = Ordena los valores y busca el punto que deja por debajo el porcentaje indicado. El percentil 50 es la mediana.
+operation.percentile.entrada = Una tabla, una columna numérica y un porcentaje entre 0 y 100.
+operation.percentile.salida = Un número en la unidad de la columna, con las posiciones usadas.
+operation.percentile.ejemplo = El percentil 90 de 1, 2, …, 10 es 9,1.
+operation.percentile.ausentes = Los datos ausentes no se ordenan ni cuentan en n.
+operation.percentile.limite = El porcentaje debe estar entre 0 y 100. Sin valores válidos no hay percentil.
+operation.percentile.formula = posición = (n − 1) · p / 100 + 1; interpolación lineal entre vecinos (R type 7).
+operation.percentile.supuestos = Con pocos datos los percentiles extremos dependen mucho de un solo valor.
+operation.percentile.paso.1 = 1 2 3 4 5 6 7 8 9 10 | | Diez valores ordenados; buscamos el percentil 90.
+operation.percentile.paso.2 = 1 2 3 4 5 6 7 8 9 10 | 8 9 | Posición (10 − 1) · 0,9 + 1 = 9,1: entre el 9 y el 10.
+operation.percentile.paso.3 = 1 2 3 4 5 6 7 8 9 10 | 8 9 | 9 + 0,1 · (10 − 9) = 9,1.
+
+# ── Rango intercuartílico ───────────────────────────────────────────────
+operation.iqr.nombre = Rango intercuartílico
+operation.iqr.pregunta = ¿Cuánto ocupa la mitad central de los datos?
+operation.iqr.resumen = Q3 menos Q1: dispersión que resiste a los extremos.
+operation.iqr.sinonimos = rango intercuartilico ric iqr dispersion q3 q1 caja centro robusto
+operation.iqr.significado = Resta Q1 a Q3. Mide la amplitud del 50 % central de los valores, sin dejarse llevar por los extremos.
+operation.iqr.entrada = Una tabla y una columna numérica.
+operation.iqr.salida = Un número en la unidad de la columna, con Q1 y Q3 usados.
+operation.iqr.ejemplo = Con 1, 2, …, 8: Q3 − Q1 = 6,25 − 2,75 = 3,5.
+operation.iqr.ausentes = Los datos ausentes no se ordenan ni cuentan en n.
+operation.iqr.limite = Sin valores válidos no hay rango intercuartílico.
+operation.iqr.formula = RIC = Q3 − Q1 (cuartiles R type 7)
+operation.iqr.supuestos = Es la medida de dispersión que acompaña a la mediana.
+operation.iqr.paso.1 = 1 2 3 4 5 6 7 8 | 1 2 5 6 | Q1 = 2,75 y Q3 = 6,25.
+operation.iqr.paso.2 = 1 2 3 4 5 6 7 8 | 1 2 5 6 | RIC = 6,25 − 2,75 = 3,5.
+
+# ── Varianza ────────────────────────────────────────────────────────────
+operation.variance.nombre = Varianza
+operation.variance.pregunta = ¿Cuánto se alejan los valores de su media, en promedio al cuadrado?
+operation.variance.resumen = Promedio de las desviaciones al cuadrado; muestral por defecto.
+operation.variance.sinonimos = varianza dispersion variabilidad variance s2 cuadrados desviaciones
+operation.variance.significado = Mide la variabilidad: resta la media a cada valor, eleva al cuadrado y promedia. La versión muestral divide entre n − 1 para estimar la de la población.
+operation.variance.entrada = Una tabla, una columna numérica y si se usa la versión muestral (por defecto) o poblacional.
+operation.variance.salida = Un número en la unidad de la columna al cuadrado, con la media y el denominador usados.
+operation.variance.ejemplo = Con 2, 4, 4, 4, 5, 5, 7 y 9 la media es 5 y las desviaciones al cuadrado suman 32: muestral 32 / 7 ≈ 4,571; poblacional 32 / 8 = 4.
+operation.variance.ausentes = Los datos ausentes no cuentan en la media, en las desviaciones ni en n.
+operation.variance.limite = La muestral necesita n ≥ 2 y la poblacional n ≥ 1.
+operation.variance.formula = s² = ∑ (x − media)² / (n − 1); poblacional: σ² = ∑ (x − media)² / n
+operation.variance.supuestos = Su unidad es la de la variable al cuadrado; para interpretarla suele usarse la desviación típica.
+operation.variance.paso.1 = 2 4 4 4 5 5 7 9 | | Ocho valores con media 5.
+operation.variance.paso.2 = 9 1 1 1 0 0 4 16 | | Desviaciones al cuadrado: (2 − 5)² = 9, (4 − 5)² = 1… Suman 32.
+operation.variance.paso.3 = 9 1 1 1 0 0 4 16 | | Muestral: 32 / (8 − 1) ≈ 4,571. Poblacional: 32 / 8 = 4.
+
+# ── Desviación típica ───────────────────────────────────────────────────
+operation.standard_deviation.nombre = Desviación típica
+operation.standard_deviation.pregunta = ¿Cuánto se separan los valores de la media, en la misma unidad?
+operation.standard_deviation.resumen = Raíz de la varianza: dispersión en la unidad de la variable.
+operation.standard_deviation.sinonimos = desviacion tipica estandar sd dispersion variabilidad sigma s
+operation.standard_deviation.significado = Es la raíz cuadrada de la varianza. Indica una separación típica respecto a la media, en la misma unidad que los datos.
+operation.standard_deviation.entrada = Una tabla, una columna numérica y si se usa la versión muestral (por defecto) o poblacional.
+operation.standard_deviation.salida = Un número en la unidad de la columna, con la media y el denominador usados.
+operation.standard_deviation.ejemplo = Con 2, 4, 4, 4, 5, 5, 7 y 9: muestral √4,571 ≈ 2,138; poblacional √4 = 2.
+operation.standard_deviation.ausentes = Los datos ausentes no cuentan en la media, en las desviaciones ni en n.
+operation.standard_deviation.limite = La muestral necesita n ≥ 2 y la poblacional n ≥ 1.
+operation.standard_deviation.formula = s = √( ∑ (x − media)² / (n − 1) ); poblacional: σ = √( ∑ (x − media)² / n )
+operation.standard_deviation.supuestos = Se ve muy afectada por valores extremos; con datos asimétricos acompáñala del rango intercuartílico.
+operation.standard_deviation.paso.1 = 2 4 4 4 5 5 7 9 | | Ocho valores con media 5; la varianza muestral es ≈ 4,571.
+operation.standard_deviation.paso.2 = 2 4 4 4 5 5 7 9 | | Desviación típica muestral = √4,571 ≈ 2,138 (poblacional: √4 = 2).
+
+operation.select.nombre = Elegir variables
+operation.select.pregunta = ¿Qué columnas quiero conservar?
+operation.select.resumen = Marca las variables que pasan al paso siguiente.
+operation.select.sinonimos = proyectar incluir columnas seleccionar
+operation.select.significado = Las demás columnas siguen en el paso original.
+operation.select.entrada = Una tabla y una o varias columnas.
+operation.select.salida = Las columnas marcadas en orden de selección.
+operation.select.ejemplo = De id, edad y nota, conserva edad y nota.
+operation.select.ausentes = Se conservan los huecos.
+operation.select.limite = No elimina filas.
+operation.select.formula = Salida = columnas marcadas
+operation.select.supuestos = Cada nombre debe existir.
+operation.select.paso.1 = id edad nota | 1 2 | Selecciona edad y nota.
+operation.long.nombre = De ancho a largo
+operation.long.pregunta = ¿Cómo apilo varias mediciones?
+operation.long.resumen = Marca las columnas que quieres apilar. Las demás se repiten.
+operation.long.sinonimos = apilar pivotar fundir wide long ancha larga
+operation.long.significado = Cada medición pasa a una fila. variable identifica su columna de origen según la leyenda.
+operation.long.entrada = Columnas numéricas medidas en varias ocasiones.
+operation.long.salida = Claves originales, variable y valor.
+operation.long.ejemplo = Antes = 4 y después = 7 generan dos filas con valores 4 y 7.
+operation.long.ausentes = Cada hueco genera una fila con valor ausente.
+operation.long.limite = Los nombres variable y valor deben quedar libres.
+operation.long.formula = Filas nuevas = filas × columnas marcadas
+operation.long.supuestos = Usa mediciones comparables. Conserva una clave para reconocer al sujeto.
+operation.long.paso.1 = 4 7 | 0 1 | La primera medida recibe el código 1 y la segunda el 2.
+operation.sort.nombre = Ordenar filas
+operation.sort.pregunta = ¿En qué orden leo los registros?
+operation.sort.resumen = Orden ascendente por las variables marcadas.
+operation.sort.sinonimos = clasificar ordenar ascendente
+operation.sort.significado = La segunda variable deshace los empates de la primera.
+operation.sort.entrada = Una tabla y sus claves de orden.
+operation.sort.salida = Las mismas filas reordenadas.
+operation.sort.ejemplo = 3, 1, 2 se convierte en 1, 2, 3.
+operation.sort.ausentes = Los huecos van al final de cada grupo.
+operation.sort.limite = Cambia las ventanas de las medias móviles posteriores.
+operation.sort.formula = Orden ascendente estable
+operation.sort.supuestos = Los empates completos mantienen su orden relativo.
+operation.sort.paso.1 = 3 1 2 | 1 | El menor pasa al principio.
+operation.complete.nombre = Casos completos
+operation.complete.pregunta = ¿Qué filas tienen todas las medidas?
+operation.complete.resumen = Conserva las filas con dato en cada variable marcada.
+operation.complete.sinonimos = eliminar ausentes limpiar incompletos
+operation.complete.significado = Se revisan solo las variables elegidas.
+operation.complete.entrada = Una tabla con posibles huecos.
+operation.complete.salida = Filas completas en la selección.
+operation.complete.ejemplo = Al exigir nota, una fila sin nota se descarta.
+operation.complete.ausentes = Un solo hueco seleccionado excluye la fila.
+operation.complete.limite = Puede cambiar la composición de la muestra.
+operation.complete.formula = Conservar si faltantes = 0
+operation.complete.supuestos = Revisa por qué faltan datos antes de excluir.
+operation.complete.paso.1 = 4 — 7 | 0 2 | Se conservan 4 y 7.
+operation.distinct.nombre = Quitar duplicados
+operation.distinct.pregunta = ¿Qué combinaciones se repiten?
+operation.distinct.resumen = Conserva la primera fila de cada combinación marcada.
+operation.distinct.sinonimos = unicos únicos deduplicar repetidos
+operation.distinct.significado = Elige la clave que identifica una observación.
+operation.distinct.entrada = Una tabla con posibles repeticiones.
+operation.distinct.salida = Una fila por clave.
+operation.distinct.ejemplo = De 4, 4 y 7 quedan 4 y 7.
+operation.distinct.ausentes = Dos huecos en la misma clave se consideran iguales.
+operation.distinct.limite = Repetir una medida no implica que sea un error.
+operation.distinct.formula = Primera aparición de cada clave
+operation.distinct.supuestos = Ordena primero si importa qué fila conservar.
+operation.distinct.paso.1 = 4 4 7 | 0 2 | La segunda aparición de 4 se descarta.
+operation.covariance.nombre = Covarianza muestral
+operation.covariance.pregunta = ¿Cómo varían juntas dos variables?
+operation.covariance.resumen = Conecta X e Y para medir su variación conjunta.
+operation.covariance.sinonimos = covarianza cov dispersión conjunta
+operation.covariance.significado = El signo indica si ambas suelen moverse en la misma dirección.
+operation.covariance.entrada = Dos columnas de la misma tabla.
+operation.covariance.salida = Una cifra en el producto de las unidades de X e Y.
+operation.covariance.ejemplo = X = 1, 2, 3 e Y = 2, 4, 6 dan 2.
+operation.covariance.ausentes = Solo cuentan los pares completos.
+operation.covariance.limite = La magnitud depende de las unidades.
+operation.covariance.formula = Σ (x − media X) × (y − media Y) / (n − 1)
+operation.covariance.supuestos = Al menos dos pares completos.
+operation.covariance.paso.1 = 2 0 2 | 0 2 | Suma los productos centrados y divide entre 2.
+operation.pearson.nombre = Correlación de Pearson
+operation.pearson.pregunta = ¿Qué intensidad tiene la relación lineal?
+operation.pearson.resumen = Conecta X e Y para obtener su correlación.
+operation.pearson.sinonimos = coeficiente Pearson relación lineal correlacion
+operation.pearson.significado = El signo indica la dirección de la relación lineal.
+operation.pearson.entrada = Dos columnas de la misma tabla.
+operation.pearson.salida = Una cifra entre −1 y 1.
+operation.pearson.ejemplo = Si Y es siempre el doble de X y X varía, r = 1.
+operation.pearson.ausentes = Solo cuentan los pares completos.
+operation.pearson.limite = Una correlación no demuestra causalidad.
+operation.pearson.formula = r = cov(X, Y) / (sX × sY)
+operation.pearson.supuestos = Al menos dos pares completos y variación en ambas columnas.
+operation.pearson.paso.1 = 1 2 3 | 0 1 2 | Al duplicar cada valor se obtiene una recta creciente.
+operation.assemble.nombre = Construir tabla
+operation.assemble.pregunta = ¿Qué variables quiero reunir en mi tabla?
+operation.assemble.resumen = Arrastra las variables al nodo en el orden que quieras.
+operation.assemble.sinonimos = vacía blanco reunir conectar combinar añadir columnas
+operation.assemble.significado = Cada conexión añade una columna. Puedes mezclar variables originales y calculadas.
+operation.assemble.entrada = Variables de una misma rama.
+operation.assemble.salida = Una tabla con las columnas conectadas.
+operation.assemble.ejemplo = Conecta la nota observada y su predicción para compararlas.
+operation.assemble.ausentes = Conserva los valores ausentes.
+operation.assemble.limite = No une tablas independientes.
+operation.assemble.formula = Salida = columnas conectadas
+operation.assemble.supuestos = Las variables pertenecen a las mismas filas.
+operation.assemble.paso.1 = nota predicción | 0 1 | Conecta las dos variables.

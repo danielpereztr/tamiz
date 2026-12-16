@@ -1,0 +1,70 @@
+# Tamiz
+
+**English** · [Español](README.es.md) · [Download 0.0.1](https://github.com/danielpereztr/tamiz/releases/tag/0.0.1)
+
+Tamiz is a desktop app for building statistical analyses by connecting data, variables and models. Follow a row through a filter, compare two branches, or connect several predictors to a regression and inspect the coefficients. Calculations run locally in Rust.
+
+![Two branches compare the mean before and after filtering. The inspector explains which rows were excluded.](docs/screenshots/mean.png)
+
+## Download and run
+
+| Platform | Portable package | After extracting the entire archive |
+| --- | --- | --- |
+| Windows x64 | [Download ZIP](https://github.com/danielpereztr/tamiz/releases/download/0.0.1/Tamiz-0.0.1-windows-x86_64.zip) | Open `Tamiz.exe`. |
+| Linux x86-64 | [Download tar.gz](https://github.com/danielpereztr/tamiz/releases/download/0.0.1/Tamiz-0.0.1-linux-x86_64.tar.gz) | Open a terminal in the extracted folder and run `./Tamiz`. |
+
+Keep the **ejemplos** folder next to the executable. Choose **English** on the welcome screen to switch from Spanish. Both builds require OpenGL. The Linux build targets recent systems with glibc 2.39 or later. We tested the Windows build under Wine. Native Windows testing is still pending.
+
+## Try it in one minute
+
+1. Open **How does filtering change the mean?** Each correct answer earns two points. The five rows give 2, 4, missing, 6 and 8 points.
+2. Select the filter. With a threshold of 4, the lower branch averages 4, 6 and 8. The result is **6**. The upper branch still averages all four observed scores, giving **5**.
+3. Set the threshold to 6. The lower mean becomes **7**. Click **See why they were excluded** to distinguish a missing score from one below the threshold.
+4. Try 10. No rows qualify, so the mean is undefined. Restore the threshold or press **Ctrl+Z**.
+
+## Import a spreadsheet
+
+Open **ejemplos/encuesta.xlsx** with **Ctrl+O** or drag the workbook into Tamiz. Choose a sheet, then drag across the grid or type `B2:Q55`. Click a cell to read its full value above the grid without changing the range.
+
+![Excel preview with sheet, cell range, header and decimal controls](docs/screenshots/excel-en.png)
+
+- **Use first row as column names** gives 53 data rows and 16 columns. Turn it off for 54 rows with column names B through Q.
+- Choose comma or point for decimals. Native Excel numbers keep their precision. Recalculate and save formulas in Excel before importing. Tamiz reads saved results and does not run macros.
+- For CSV, use UTF-8, unique headers, comma-separated fields and a decimal point. Leave missing values empty.
+
+## Fit a model and keep the predictions
+
+Open **ejemplos/regresion.tamiz** and click **Open Project**. Select the linear regression node.
+
+![Two predictors enter X, the target enters Y and coefficient estimates appear below the graph](docs/screenshots/reg-en.png)
+
+1. Follow `horas` and `practicas` to the same **X** input. The outcome `curva` enters **Y**. To build this yourself, add **Select variables** and drag the desired outputs onto the model.
+2. Read the coefficients, standard errors and p-values below the graph. **Regression summary** reports fit on 128 training rows. Check the prediction errors on the 32 held-out rows separately.
+3. Choose **New empty table** and connect the prediction and the original variables you want. Select that table and export it. See **ejemplos/construir-tabla.tamiz** for a finished example.
+
+For two filtered branches, match observations using a shared unique numeric key, such as a year. Check that each branch has one observation per year in the same units. Equal row counts alone do not establish a match.
+
+## Save or share
+
+**Ctrl+S** saves the imported data, connections, settings and layout in a `.tamiz` project. Results are recomputed when it opens. **The project contains the original imported data in plain text, including rows and columns you filtered out.** To share a subset, export the final table instead.
+
+| Task | Requirements |
+| --- | --- |
+| Import Excel or CSV, calculate, copy to Word or Excel, export CSV | Included |
+| Export R data (`.rds`) | R with `Rscript` on PATH |
+| Export Excel (`.xlsx`) | R and `writexl` |
+| Export Stata (`.dta`) or SPSS (`.sav`) | R and `haven` |
+
+## Build from source
+
+Install Rust through rustup. The repository pins the toolchain in [rust-toolchain.toml](rust-toolchain.toml). Run these commands from the repository root.
+
+```sh
+cargo run --release --locked -p vs-desktop
+cargo test --workspace --locked
+cargo clippy --workspace --all-targets --locked -- -D warnings
+```
+
+On Linux, `scripts/instalar-linux` installs Tamiz for the current user. [Packaging script](scripts/releases) · [Engine contract](contract/README.md) · [Model notes in Spanish](docs/modelos.md) · [Report an issue](https://github.com/danielpereztr/tamiz/issues)
+
+Developed by [Daniel Pérez-Troncoso](https://danielpereztr.github.io).

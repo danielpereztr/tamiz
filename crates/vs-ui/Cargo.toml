@@ -1,0 +1,22 @@
+[package]
+name = "vs-ui"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+serde.workspace = true
+csv.workspace = true
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+vs-contract.workspace = true
+eframe.workspace = true
+arboard = { version = "3.7", default-features = false, features = ["wayland-data-control"] }
+calamine = { version = "0.40.0", features = ["dates"] }
+
+[dev-dependencies]
+tempfile = "3"
+vs-engine.workspace = true
+egui_kittest.workspace = true
+
+[[example]]
+name = "demo"
+path = "ejemplos/demo.rs"

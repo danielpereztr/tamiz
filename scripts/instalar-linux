@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Instalación local por usuario. El ejecutable no depende de la carpeta de código.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+cargo build --release --locked -p vs-desktop
+share="${XDG_DATA_HOME:-$HOME/.local/share}"
+dest="$share/tamiz"
+mkdir -p "$dest/ejemplos" "$HOME/.local/bin" "$share/applications" "$share/icons/hicolor/scalable/apps" "$share/mime/packages"
+install -m 755 "${CARGO_TARGET_DIR:-target}/release/vs-desktop" "$dest/Tamiz.new"
+install -m 644 contract/scores.csv ejemplos/*.csv ejemplos/*.tamiz "$dest/ejemplos/"
+"$dest/Tamiz.new" --demo >/dev/null
+mv "$dest/Tamiz.new" "$dest/Tamiz"
+ln -sfn "$dest/Tamiz" "$HOME/.local/bin/tamiz"
+install -m 644 crates/vs-ui/assets/tamiz.svg "$share/icons/hicolor/scalable/apps/"
+cat >"$share/applications/tamiz.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Tamiz
+Comment=Visual statistical analysis
+Comment[es]=Análisis estadístico visual
+Exec="$dest/Tamiz" %f
+Icon=tamiz
+Terminal=false
+StartupWMClass=tamiz
+Categories=Education;Math;
+MimeType=application/x-tamiz;
+EOF
+cat >"$share/mime/packages/tamiz.xml" <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-tamiz">
+    <comment>Tamiz project</comment>
+    <comment xml:lang="es">Proyecto de Tamiz</comment>
+    <glob pattern="*.tamiz"/>
+    <icon name="tamiz"/>
+  </mime-type>
+</mime-info>
+EOF
+update-mime-database "$share/mime"
+update-desktop-database "$share/applications"
+xdg-mime default tamiz.desktop application/x-tamiz
+if command -v kbuildsycoca6 >/dev/null; then kbuildsycoca6; fi
+"$dest/Tamiz" --version

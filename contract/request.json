@@ -1,0 +1,9 @@
+{
+  "version": 1, "revision": 1, "target": "m",
+  "nodes": [
+    {"id":"s","op":"source","dataset":"scores"},
+    {"id":"d","op":"derive","input":"s","name":"puntos","expr":{"op":"mul","left":{"column":"aciertos"},"right":{"number":2}}},
+    {"id":"f","op":"filter","input":"d","expr":{"op":"ge","left":{"column":"puntos"},"right":{"number":4}}},
+    {"id":"m","op":"mean","input":"f","column":"puntos","missing":"omit"}
+  ]
+}

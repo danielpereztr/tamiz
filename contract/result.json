@@ -1,0 +1,9 @@
+{
+  "version":1,"revision":1,"target":"m","status":"ok",
+  "steps":[
+    {"id":"s","rows":5},
+    {"id":"d","rows":5,"missing_output":1},
+    {"id":"f","rows":3,"excluded_false":1,"excluded_missing":1},
+    {"id":"m","n":3,"missing":0,"sum":18,"value":6}
+  ]
+}

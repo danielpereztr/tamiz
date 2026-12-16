@@ -1,0 +1,437 @@
+# Textos de la interfaz · español
+# Formato: clave = valor. Variables entre llaves: {nombre}.
+
+prueba.variables = {n} de 3
+
+# Pasos
+paso.fuente = Tabla
+paso.calcular = Calcular columna
+paso.filtrar = Filtrar filas
+paso.media = Media
+
+# Valores
+valor.ausente = sin dato
+valor.no_finito = no finito
+
+# Estados de paso (siempre con icono)
+estado.pendiente = Pendiente
+estado.ejecutando = Calculando
+estado.vigente = Vigente
+estado.obsoleto = Obsoleto
+estado.cancelado = Cancelado
+estado.error = Error
+estado.bloqueado = Bloqueado por un paso anterior
+estado.sin_motor = Sin motor
+
+# Errores
+error.ubicacion.fila = fila {fila}
+error.ubicacion.columna = columna «{columna}»
+error.sin_filas.titulo = Ninguna fila cumple el filtro
+error.sin_filas.filtro = La condición «{condicion}» descarta todas las filas, así que «{paso}» no tiene valores con los que calcular.
+error.sin_valores.titulo = No hay valores válidos
+error.sin_valores.detalle = «{paso}» no recibe ningún valor válido: todos faltan o la tabla está vacía.
+error.columna_desconocida.titulo = Columna inexistente
+error.columna_desconocida.detalle = «{paso}» usa una columna que no existe en su entrada.
+error.columna_duplicada.titulo = Nombre de columna repetido
+error.columna_duplicada.detalle = «{paso}» crea una columna con un nombre que ya existe. Elige otro nombre.
+error.tipo.titulo = Tipo incompatible
+error.tipo.detalle = «{paso}» recibe un tipo de dato que no admite.
+error.ciclo.titulo = Conexión circular
+error.ciclo.detalle = Un paso depende de sí mismo a través de otros pasos.
+error.grafo.titulo = Análisis incompleto
+error.grafo.detalle = Hay pasos sin entrada o con referencias que no existen.
+error.version.titulo = Versión no admitida
+error.version.detalle = El motor no admite esta versión del contrato. Actualiza la aplicación.
+error.csv.titulo = El archivo CSV no es válido
+error.csv.detalle = No se pudo leer el archivo. El proyecto anterior no se ha modificado.
+error.fuente.titulo = No se puede abrir el archivo
+error.fuente.detalle = El archivo no existe o no hay permiso para leerlo.
+error.desbordamiento.titulo = Valores demasiado grandes
+error.desbordamiento.detalle = «{paso}» produce valores fuera del rango representable.
+error.recursos.titulo = Memoria insuficiente
+error.recursos.detalle = El cálculo supera los recursos disponibles en este equipo.
+error.generico.titulo = Error inesperado
+error.generico.detalle = El motor devolvió un error que esta versión no reconoce.
+
+# Acciones de error
+accion.editar_paso = Editar «{paso}»
+accion.elegir_columna = Elegir columna en «{paso}»
+accion.renombrar = Renombrar en «{paso}»
+accion.reconectar = Revisar conexiones de «{paso}»
+accion.elegir_archivo = Elegir otro archivo
+accion.reintentar = Reintentar
+
+# Proyecto y barra superior
+proyecto.sin_titulo = Proyecto sin título
+barra.deshacer = Deshacer
+barra.deshacer.ayuda = Deshacer la última operación (Ctrl+Z)
+barra.rehacer = Rehacer
+barra.rehacer.ayuda = Rehacer (Ctrl+Mayús+Z)
+barra.guardar = Guardar
+barra.abrir = Abrir Excel, CSV o proyecto
+barra.abrir.ayuda = Abrir un Excel, CSV o proyecto .tamiz (Ctrl+O)
+barra.atajos = Atajos
+barra.datos = Datos
+barra.datos.ayuda = Mostrar u ocultar el panel de datos
+barra.vista.lienzo = Lienzo
+barra.vista.inspector = Inspector
+barra.vista.datos = Datos
+barra.atajos.ayuda = Ver atajos de teclado (Mayús+F1)
+
+# Motor
+motor.listo = Motor listo
+motor.calculando = Calculando…
+motor.saturado = Motor ocupado, reintentando
+motor.desconectado = Motor desconectado
+motor.desconectado.detalle = El motor no responde. Puedes seguir editando; los resultados no se actualizarán.
+
+# Barra de estado
+estado.calculando_pct = Calculando… {pct} %
+estado.cancelado.detalle = Cálculo cancelado. Los resultados no están al día.
+estado.al_dia = Resultados al día
+estado.con_error = {n} paso(s) con error. Selecciónalo para ver qué ocurre.
+estado.sin_datos = Abre un Excel o CSV para empezar
+estado.revision = revisión {n}
+estado.revision.ayuda = Cada edición crea una revisión. Solo se muestran resultados de la revisión actual.
+estado.zoom = zoom {pct} %
+estado.zoom.ayuda = Escala de la interfaz. Ctrl + y Ctrl − para cambiarla, Ctrl 0 para restablecerla.
+accion.cancelar = Cancelar
+accion.cancelar.ayuda = Detener los cálculos en curso (Esc)
+accion.cerrar = Cerrar
+aviso.borrado = Paso borrado
+aviso.reconexion_invalida = Esa conexión crearía un ciclo o no recibe una tabla.
+
+# Datos
+datos.ruta.pista = Ruta de Excel, CSV o proyecto
+datos.ruta.nombre = Ruta del archivo CSV
+datos.abrir = Abrir
+datos.dialecto = UTF-8 · separador coma · punto decimal · vacío = sin dato
+datos.soltar = Suelta un Excel, CSV o proyecto para abrirlo
+datos.leyendo = Leyendo {archivo}…
+datos.cancelada = Lectura de {archivo} cancelada.
+datos.resumen = {filas} filas · {columnas} columnas
+datos.columnas.ayuda = Arrastra una columna al lienzo o pulsa su botón para calcular con ella.
+datos.columna.arrastrar = Arrastra al lienzo para crear «Calcular columna»
+datos.columna.calcular = Calcular con «{columna}»
+datos.ausentes = {n} sin dato
+datos.sin_ausentes = sin ausentes
+tipo.numerica = numérica
+
+# Diálogo de importación
+importar.titulo = Revisa los datos antes de calcular
+importar.subtitulo = Comprueba que las columnas y los tipos son los esperados.
+importar.archivo = Archivo
+importar.filas = Filas
+importar.codificacion = Codificación
+importar.separador = Separador
+importar.separador.coma = coma
+importar.decimal = Decimal
+importar.decimal.punto = punto
+importar.ausentes = Ausentes
+importar.ausentes.vacio = campo vacío
+importar.col.nombre = Columna
+importar.col.tipo = Tipo
+importar.col.ausentes = Sin dato
+importar.col.ejemplos = Primeros valores
+importar.cargando_ejemplos = cargando…
+importar.sustituye = Sustituye los datos del proyecto. Los pasos se conservan.
+importar.usar = Usar estos datos
+
+# Borrado
+borrar.titulo = ¿Borrar «{paso}»?
+borrar.fuente = Se borrarán la tabla y todos los pasos que dependen de ella.
+borrar.impacto = {n} paso(s) dependen de este:
+borrar.reconectar = Borrar y reconectar
+borrar.reconectar.ayuda = Los pasos siguientes pasan a usar la entrada del paso borrado.
+borrar.todo = Borrar también los dependientes
+
+# Atajos
+atajos.titulo = Atajos de teclado
+atajos.abrir = Abrir Excel, CSV o proyecto
+atajos.anadir = Añadir paso después del seleccionado
+atajos.insertar = Insertar paso antes del seleccionado
+atajos.navegar = Moverse entre pasos (izquierda: entrada, derecha: siguiente)
+atajos.inspector = Editar el paso seleccionado en el inspector
+atajos.tab = Recorrer controles
+atajos.borrar = Borrar paso (pide confirmación si hay dependientes)
+atajos.duplicar = Duplicar paso como rama
+atajos.deshacer = Deshacer y rehacer
+atajos.lista = Alternar lienzo y lista
+atajos.encuadrar = Encuadrar todo el análisis
+atajos.zoom_lienzo = Acercar o alejar el lienzo
+atajos.zoom = Escala de toda la interfaz
+atajos.cancelar = Cerrar la ficha, la paleta o un diálogo; si no, cancelar cálculos
+atajos.ayuda = Mostrar estos atajos
+atajos.ficha = ¿Qué hace la operación enfocada o seleccionada?
+
+# Lienzo
+lienzo.pregunta = Pregunta
+lienzo.pregunta.pista = ¿Qué quieres averiguar con estos datos?
+lienzo.encuadrar = Encuadrar todo (F)
+lienzo.modo.lista = Lista
+lienzo.modo.lista.ayuda = Ver el análisis como lista ordenada (L)
+lienzo.modo.lienzo = Lienzo
+lienzo.insertar = Insertar paso antes de «{paso}»
+lienzo.insertar.ayuda = Insertar un paso en esta conexión
+lienzo.anadir = Añadir paso después de «{paso}»
+lienzo.anadir.ayuda = Añadir paso (clic) o arrastrar hasta otro paso para reconectarlo
+lista.ayuda = Mismo análisis en orden de dependencia. Flechas para moverse, Intro para editar, A para añadir.
+lista.desde = desde {paso}
+tarjeta.calcular = Calcular «{nombre}»
+resumen.media = media de {columna}
+dato.filas = {n} filas
+dato.filas_de = {n} de {total} filas
+dato.media = {valor} (n = {n})
+
+# Paleta
+paleta.titulo = Añadir paso
+paleta.titulo.insertar = Insertar paso
+paleta.buscar = Buscar operación
+paleta.sin_resultados = Ninguna operación coincide.
+paleta.calcular.desc = Nueva columna a partir de otra × un número
+paleta.calcular.sinonimos = calcular columna multiplicar producto por veces derivar nueva formula transformar escalar puntos
+paleta.filtrar.desc = Conserva las filas que cumplen una condición
+paleta.filtrar.sinonimos = filtrar filas seleccionar condicion umbral excluir quitar mayor igual subconjunto casos
+paleta.media.desc = Promedio de una columna, omitiendo ausentes
+paleta.media.sinonimos = media promedio mean average centro tendencia resumen estimacion
+
+# Inspector
+inspector.titulo = Inspector
+inspector.vacio = Selecciona un paso para ver y editar sus parámetros.
+inspector.id = id {id}
+inspector.id.ayuda = Identificador interno del paso, útil para soporte.
+inspector.obsoleto = El valor corresponde a una versión anterior. Se está recalculando o falta reintentar.
+inspector.anadir = Añadir paso
+inspector.anadir.ayuda = Añadir un paso que use la salida de este (A)
+inspector.insertar = Insertar paso antes (I)
+inspector.duplicar = Duplicar como rama (Ctrl+D)
+inspector.borrar = Borrar paso (Supr)
+inspector.entrada = Entrada
+inspector.bloqueado = No se calcula porque falla un paso anterior.
+inspector.columna_ausentes = {n} sin dato
+inspector.fuente.nota = Los datos no se modifican. Cada paso crea una tabla nueva.
+inspector.fuente.cambiar = Cambiar archivo
+inspector.columna.nombre = Columna {columna}
+inspector.operador.por = multiplicado por
+inspector.operador.mayor_igual = mayor o igual que
+inspector.numero.ayuda = Escribe un número (coma o punto). Flechas arriba y abajo ajustan de uno en uno.
+inspector.numero.invalido = Escribe un número válido
+inspector.calcular.titulo = Regla
+inspector.calcular.ayuda = Crea una columna nueva multiplicando otra por un número.
+inspector.calcular.nombre = Nombre de la columna nueva
+inspector.calcular.nombre_vacio = El nombre no puede estar vacío
+inspector.calcular.factor = Factor
+inspector.calcular.conserva = La columna original se conserva sin cambios.
+inspector.calcular.ausentes = {n} fila(s) sin dato también quedan sin dato
+inspector.calcular.ver_tabla = La vista previa explica el cálculo fila a fila.
+inspector.filtrar.titulo = Condición
+inspector.filtrar.ayuda = Conserva solo las filas que cumplen la condición. Las demás no se borran de los datos.
+inspector.filtrar.umbral = Umbral
+inspector.filtrar.ausentes = Las filas sin dato no cumplen la condición y se cuentan aparte.
+inspector.filtrar.incluidas = {n} de {total} filas cumplen
+inspector.filtrar.cumplen = {n} incluidas
+inspector.filtrar.no_cumplen = {n} descartadas por {condicion}
+inspector.filtrar.sin_dato = {n} descartadas por no tener dato
+inspector.media.titulo = Media aritmética
+inspector.media.de = media de
+inspector.media.formula = media = suma de {columna} / n
+inspector.media.n = n = {n} valores válidos · {ausentes} sin dato omitidos
+inspector.media.ejemplos = Se muestran algunos valores. La suma completa la calcula el motor.
+inspector.media.alcance = Describe solo las {n} filas que llegan a este paso. No es una estimación de todo el grupo.
+inspector.resultado = RESULTADO
+inspector.resultado.obsoleto = RESULTADO ANTERIOR (OBSOLETO)
+inspector.formula = Fórmula
+inspector.avanzado = Avanzado
+inspector.avanzado.ausentes = Ausentes
+inspector.avanzado.ausentes.omitir = Omitir
+inspector.avanzado.ausentes.ayuda = Los valores sin dato no cuentan en n ni en la suma. Es la única política en P0.
+inspector.avanzado.decimales = Decimales visibles
+inspector.avanzado.separador = Separador decimal
+inspector.avanzado.coma = coma
+inspector.avanzado.punto = punto
+inspector.avanzado.revision = Revisión
+inspector.avanzado.procedencia = Procedencia
+inspector.avanzado.metodo = Método
+inspector.avanzado.metodo.valor = Motor local · contrato v1 · suma compensada
+inspector.avanzado.diagnostico = Diagnóstico del motor
+error.codigo = código {codigo}
+
+# Vista previa
+vista.titulo = Vista previa
+vista.vacia = Selecciona un paso para ver su tabla.
+vista.mostrar = Mostrar tabla
+vista.ocultar = Volver al flujo
+vista.titulo.paso = Vista previa · {paso}
+vista.titulo.entrada = Tabla de entrada de «{paso}»
+vista.total = {n} filas
+vista.descartes = descartadas: {falsas} no cumplen · {ausentes} sin dato
+vista.actualizando = Actualizando…
+vista.cargando = Cargando vista previa…
+vista.sin_datos_error = No hay vista previa porque el paso tiene un error.
+vista.sin_filas = Ninguna fila llega a este paso.
+vista.fuera_rango = No hay filas en esta página.
+vista.fila = Fila
+vista.fila.ayuda = Posición de la fila en el archivo original
+vista.explicacion = Explicación
+vista.cumple = cumple
+vista.siguiente = Siguiente
+vista.anterior = Anterior
+vista.pagina = Página {n} de {total}
+
+# ── Rediseño: distribución ──────────────────────────────────────────────
+paso.resumir = Resumen
+lateral.datos = Datos
+lateral.operaciones = Operaciones
+barra.lateral = Panel lateral
+barra.lateral.ayuda = Mostrar u ocultar Datos y Operaciones
+barra.vista.operaciones = Operaciones
+barra.mas = Más
+barra.mas.nombre = Más acciones
+cierre.titulo = ¿Cerrar sin guardar?
+cierre.detalle = Hay cambios sin guardar. Para conservarlos, vuelve al análisis y pulsa Ctrl+S.
+cierre.seguir = Seguir trabajando
+cierre.salir = Cerrar y descartar
+
+# ── Lienzo ──────────────────────────────────────────────────────────────
+lienzo.anadir_operacion = Añadir operación
+lienzo.anadir_operacion.ayuda = Abrir la biblioteca para añadir un paso después del seleccionado (A)
+lienzo.ver_todo = Ver todo
+tarjeta.n = n = {n}
+tarjeta.rama = si {condicion}
+tarjeta.rama.todas = todas las filas
+tarjeta.bloqueado = Bloqueado
+
+# ── Biblioteca ──────────────────────────────────────────────────────────
+biblioteca.titulo = Operaciones
+biblioteca.subtitulo = Busca por nombre, por la pregunta que responde o por un sinónimo.
+biblioteca.buscar = Buscar operación
+biblioteca.buscar.pista = Buscar: promedio, filtrar, cuartiles…
+biblioteca.sin_resultados = Ninguna operación coincide. Prueba con otra palabra.
+biblioteca.anadir = Añadir «{op}»
+biblioteca.que_hace = ¿Qué hace «{op}»?
+biblioteca.destino.despues = Se añadirá después de «{paso}»
+biblioteca.destino.antes = Se insertará antes de «{paso}»
+biblioteca.destino.ninguno = Abre un Excel o CSV para añadir pasos. Puedes consultar las fichas igualmente.
+biblioteca.no_disponible = Aún no disponible en el motor
+biblioteca.sin_datos = Falta abrir una tabla de datos
+biblioteca.solo_tabla_entre = Entre dos pasos solo caben operaciones que devuelven una tabla
+biblioteca.sin_columnas = La tabla de entrada no tiene columnas numéricas
+paleta.teclas = Flechas para elegir · Intro añade · F1 explica · Esc cierra
+
+categoria.datos = Datos
+categoria.datos.ayuda = Tablas de partida
+categoria.transformar = Transformar
+categoria.transformar.ayuda = Crean columnas nuevas sin tocar las originales
+categoria.filtrar = Filtrar
+categoria.filtrar.ayuda = Conservan las filas que cumplen una condición
+categoria.resumir = Resumir
+categoria.resumir.ayuda = Reducen una columna a una o varias cifras
+
+operador.sumar = más
+operador.restar = menos
+operador.multiplicar = multiplicado por
+operador.dividir = dividido entre
+operador.cuadrado = al cuadrado
+operador.raiz = raíz cuadrada de
+operador.log = logaritmo natural de
+operador.abs = valor absoluto de
+operador.lineal = Regresión lineal
+operador.neuronal = Red neuronal
+operador.igual = igual a
+operador.distinto = distinto de
+operador.menor = menor que
+operador.menor_igual = menor o igual que
+operador.mayor = mayor que
+operador.mayor_igual = mayor o igual que
+medida.percentil = Percentil {p}
+medida.poblacional = {medida} (poblacional)
+condicion.presente = {columna} tiene dato
+condicion.ausente = {columna} sin dato
+condicion.fuera = {columna} fuera de [{a}, {b}]
+condicion.entre.nombre = entre dos valores (incluidos)
+condicion.presente.nombre = tiene dato
+condicion.ausente.nombre = no tiene dato
+resumen.medida = {medida} de {columna}
+resultado.cuartiles = Q1 {q1} · mediana {m} · Q3 {q3}
+
+# ── Inspector ───────────────────────────────────────────────────────────
+inspector.pestana.parametros = Parámetros
+inspector.pestana.explicacion = Explicación
+inspector.avanzado.id = Identificador
+inspector.calcular.operador = Operación
+inspector.calcular.numero = Número
+inspector.calcular.con = Con
+inspector.calcular.con.numero = un número
+inspector.calcular.con.columna = otra columna
+inspector.filtrar.condicion = Tipo de condición
+inspector.filtrar.desde = Desde
+inspector.filtrar.hasta = Hasta
+inspector.filtrar.y = y
+inspector.filtrar.entre_invertido = El límite inferior es mayor que el superior: ninguna fila cumplirá.
+inspector.resumir.titulo = Medida
+inspector.resumir.medida = Medida
+inspector.resumir.de = de
+inspector.resumir.percentil = Percentil
+inspector.resumir.percentil.rango = El percentil debe estar entre 0 y 100.
+inspector.resumir.muestral = Muestral (n − 1)
+inspector.resumir.poblacional = Poblacional (n)
+inspector.resultado.n = n = {n} valores válidos · {ausentes} sin dato omitidos
+inspector.resultado.alcance = Describe solo las {n} filas que llegan a este paso. No es una estimación de todo el grupo.
+inspector.resultado.ver_explicacion = Ver cómo se calcula
+explicacion.vacia.titulo = Explicación
+explicacion.vacia = Selecciona un paso o pulsa «¿Qué hace?» en una operación de la biblioteca.
+
+# ── Ficha «¿Qué hace?» ──────────────────────────────────────────────────
+ficha.categoria = {categoria}
+ficha.cerrar = Cerrar la explicación (Esc)
+ficha.fijar = Fijar
+ficha.soltar = Soltar
+ficha.fijar.ayuda = Mantener la explicación visible debajo de los parámetros mientras editas
+ficha.ejemplo = Ejemplo
+ficha.ejemplo.aviso = datos inventados para ilustrar
+ficha.ejemplo.anterior = Anterior
+ficha.ejemplo.siguiente = Siguiente
+ficha.ejemplo.paso = Paso {n} de {total}
+ficha.valor.resaltado = {v}, destacado
+ficha.entrada = Entrada
+ficha.salida = Salida
+ficha.ausentes = Sin dato
+ficha.limite = Límite
+ficha.formula = Ver fórmula y supuestos
+ficha.supuestos = Supuestos
+ficha.datos = Con tus datos
+ficha.datos.retirada = La explicación anterior se ha retirado: esperando el resultado de la revisión actual.
+ficha.datos.sin_detalle = El motor no devolvió detalle para este paso.
+ficha.metodo = Método
+ficha.metodo.media = suma de los valores válidos / n
+ficha.metodo.type7 = estadístico de orden, interpolación lineal (R tipo 7)
+ficha.metodo.extremos = extremos de los valores válidos
+ficha.metodo.momentos = desviaciones respecto a la media
+ficha.metodo.suma = suma compensada
+ficha.metodo.recuento = recuento
+ficha.orden.n = {n} valores válidos de {columna}, ordenados de menor a mayor.
+ficha.orden.posicion = posición {p}
+ficha.orden.entre = entre posiciones {a} y {b}
+ficha.extremos = Extremos
+ficha.extremos.valor = mínimo {min} · máximo {max}
+ficha.momentos.media = Media
+ficha.momentos.denominador = Denominador
+ficha.resultado = Resultado
+ficha.condicion = Condición
+ficha.filtro.quedan = Quedan {n} de {total} filas.
+ficha.filtro.valor = {n} excluida(s) por valor ({condicion}).
+ficha.filtro.ausencia = {n} excluida(s) por no tener dato.
+ficha.calcular.filas = {n} filas con la columna nueva.
+ficha.calcular.ausentes = {n} fila(s) quedan sin dato porque falta algún operando.
+ficha.calcular.tabla = La vista previa muestra la sustitución fila a fila.
+
+# ── Vista previa ────────────────────────────────────────────────────────
+vista.antes = Antes
+vista.despues = Después
+vista.antes_despues.ayuda = Comparar la tabla que entra en el paso con la que sale. La columna Fila identifica la misma fila en ambas.
+atajos.comparar = Comparar resultados
+
+atajos.columnas = Buscar columna en Datos
+
+atajos.guardar = Guardar proyecto con los datos
+paso.tabla = Preparar tabla

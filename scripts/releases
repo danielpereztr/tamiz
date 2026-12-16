@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Linux x86_64 con MinGW, ImageMagick, zip y rustup target add x86_64-pc-windows-gnu
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[[ $(uname -sm) == 'Linux x86_64' ]]
+base=$(realpath -m "${CARGO_TARGET_DIR:-target}")
+mkdir -p "$base"
+tmp=$(mktemp -d "$base/releases.XXXXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+linux=()
+if [[ -f /snap/core24/current/usr/lib/x86_64-linux-gnu/libm.so.6 ]]; then
+    # Evita enlazar atan2f de glibc 2.43 si está disponible la biblioteca de Ubuntu 24.04.
+    ln -s /snap/core24/current/usr/lib/x86_64-linux-gnu/libm.so.6 "$tmp/libm.so"
+    linux=(-L "native=$tmp")
+fi
+cargo rustc --release --locked -p vs-desktop -- "${linux[@]}"
+version=$("$base/release/vs-desktop" --version | cut -d' ' -f2)
+dest=$(realpath -m "${1:-$base/releases/$version}")
+mkdir -p "$dest" "$tmp/Tamiz/ejemplos"
+install -m 644 contract/scores.csv ejemplos/*.csv ejemplos/*.tamiz crates/vs-ui/tests/encuesta.xlsx "$tmp/Tamiz/ejemplos/"
+cat >"$tmp/Tamiz/LEEME.txt" <<TXT
+Tamiz $version · Daniel Pérez-Troncoso · https://danielpereztr.github.io
+
+Extrae la carpeta completa y abre Tamiz (Linux) o Tamiz.exe (Windows).
+Necesitas un equipo x86-64 y gráficos OpenGL. Conserva la carpeta ejemplos.
+Pulsa Ctrl+O para abrir encuesta.xlsx o regresion.tamiz. Ctrl+S guarda el
+proyecto con los datos originales incluidos. Revísalos antes de compartirlo.
+
+La importación de Excel y CSV funciona sin instalar R. Para exportar a RDS,
+Excel, Stata o SPSS necesitas Rscript en el PATH y, según el formato,
+los paquetes writexl (Excel) o haven (Stata y SPSS).
+TXT
+install -m 755 "$base/release/vs-desktop" "$tmp/Tamiz/Tamiz"
+"$tmp/Tamiz/Tamiz" --demo >/dev/null
+lin=Tamiz-$version-linux-x86_64.tar.gz
+win=Tamiz-$version-windows-x86_64.zip
+tar -C "$tmp" -czf "$tmp/$lin" Tamiz
+rm "$tmp/Tamiz/Tamiz"
+convert crates/vs-ui/assets/ventana.png -define icon:auto-resize=256,128,64,48,32,16 "$tmp/tamiz.ico"
+cat >"$tmp/app.rc" <<RC
+1 ICON "tamiz.ico"
+1 VERSIONINFO
+FILEVERSION ${version//./,},0
+PRODUCTVERSION ${version//./,},0
+FILETYPE 1
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "040904B0"
+  BEGIN
+   VALUE "ProductName", "Tamiz"
+   VALUE "FileDescription", "Tamiz"
+   VALUE "ProductVersion", "$version"
+   VALUE "FileVersion", "$version"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x409, 1200
+ END
+END
+RC
+(cd "$tmp" && x86_64-w64-mingw32-windres app.rc -O coff -o app.o)
+target=x86_64-pc-windows-gnu
+cargo rustc --release --locked -p vs-desktop --target "$target" -- -C "link-arg=$tmp/app.o"
+cp "$base/$target/release/vs-desktop.exe" "$tmp/Tamiz/Tamiz.exe"
+(cd "$tmp" && zip -qr "$win" Tamiz && sha256sum "$lin" "$win" >SHA256SUMS)
+cp "$tmp/$lin" "$tmp/$win" "$tmp/SHA256SUMS" "$dest/"
+(cd "$dest" && sha256sum -c SHA256SUMS)

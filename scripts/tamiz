@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+cd -- "$project_dir"
+
+# Los lanzadores del escritorio pueden iniciar con un PATH distinto al de la terminal.
+export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
+exec cargo run --release --locked -p vs-desktop -- "$@"

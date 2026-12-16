@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Construye un paquete trasladable sin instalar nada en el equipo de destino.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+cargo build --locked --release -p vs-desktop
+base="${CARGO_TARGET_DIR:-target}"
+out="$(mktemp -d "$base/tamiz.XXXXXXXX")"
+mkdir -p "$out/Tamiz/ejemplos"
+install -m 755 "$base/release/vs-desktop" "$out/Tamiz/Tamiz"
+install -m 644 crates/vs-ui/assets/tamiz.svg "$out/Tamiz/"
+install -m 644 contract/scores.csv ejemplos/*.csv ejemplos/*.tamiz "$out/Tamiz/ejemplos/"
+install -m 644 docs/piloto.md "$out/Tamiz/LEEME.md"
+"$out/Tamiz/Tamiz" --demo >/dev/null
+tar -C "$out" -czf "$out/Tamiz-linux-$(uname -m).tar.gz" Tamiz
+sha256sum "$out"/*.tar.gz

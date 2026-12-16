@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/tamiz"
+mkdir -p -- "$state_dir"
+log_file="$state_dir/launcher.log"
+
+if ! "$script_dir/tamiz" "$@" >"$log_file" 2>&1; then
+    if command -v notify-send >/dev/null; then
+        notify-send --app-name=Tamiz 'Tamiz no pudo abrirse' "Registro: $log_file"
+    fi
+    exit 1
+fi
