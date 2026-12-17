@@ -21,11 +21,13 @@ mod copiar;
 mod datos;
 mod excel;
 mod ficha;
+mod figura;
 mod grafico;
 mod iconos;
 mod inspector;
 mod lienzo;
 mod proyecto;
+pub mod studio;
 mod tabla;
 mod tema;
 

@@ -73,6 +73,7 @@ impl Tabla {
                     term.test.map_or(Cell::Empty, |(_, p)| Cell::Number(p)),
                     Cell::Number(term.interval[0]),
                     Cell::Number(term.interval[1]),
+                    Cell::Text(term.test.map_or("", |(_, p)| stars(p)).into()),
                 ]);
             }
         }
@@ -91,6 +92,7 @@ impl Tabla {
                 crate::textos::tr("Valor p"),
                 crate::textos::tr("IC 95 % inferior"),
                 crate::textos::tr("IC 95 % superior"),
+                "Sig.",
             ]
             .map(String::from)
             .to_vec(),
@@ -333,10 +335,11 @@ impl Tabla {
 
     pub(crate) fn render(&self, excel: bool, f: &Formato) -> (String, String) {
         let coef =
-            !excel && self.headers.len() == 7 && self.headers[0] == crate::textos::tr("Término");
+            !excel && self.headers.len() == 8 && self.headers[0] == crate::textos::tr("Término");
         let mut compacta;
         if coef {
             compacta = self.clone();
+            compacta.detail.push_str(&format!(" · {}", legend()));
             compacta.headers.truncate(5);
             compacta.headers[1] = "Coef.".into();
             compacta.headers[2] = crate::textos::tr("EE").into();
@@ -344,10 +347,16 @@ impl Tabla {
             compacta.headers.push(crate::textos::tr("IC 95 %").into());
             let fmt = Formato { decimales: 3, ..*f };
             for row in &mut compacta.rows {
-                let [Cell::Number(a), Cell::Number(b)] = &row[5..] else {
+                let [Cell::Number(a), Cell::Number(b)] = &row[5..7] else {
                     continue;
                 };
                 let intervalo = format!("[{}; {}]", fmt.compacto(*a), fmt.compacto(*b));
+                if let Cell::Text(sig) = row[7].clone()
+                    && !sig.is_empty()
+                    && let Cell::Number(v) = row[1]
+                {
+                    row[1] = Cell::Text(format!("{} {sig}", fmt.compacto(v)));
+                }
                 row.truncate(5);
                 if matches!(row[4],Cell::Number(v) if v<0.001) {
                     row[4] = Cell::Text(if f.coma { "< 0,001" } else { "< 0.001" }.into());
@@ -436,6 +445,26 @@ fn escape(s: &str) -> String {
         .replace('>', "&gt;")
 }
 
+pub fn stars(p: f64) -> &'static str {
+    if p < 0.001 {
+        "***"
+    } else if p < 0.01 {
+        "**"
+    } else if p < 0.05 {
+        "*"
+    } else if p < 0.1 {
+        "."
+    } else {
+        ""
+    }
+}
+pub fn legend() -> &'static str {
+    if crate::textos::ingles() {
+        "*** p < 0.001    ** p < 0.01    * p < 0.05    . p < 0.10"
+    } else {
+        "*** p < 0,001    ** p < 0,01    * p < 0,05    . p < 0,10"
+    }
+}
 pub fn botones(app: &mut App, ui: &mut egui::Ui, scope: &str, build: impl Fn(&App) -> Tabla) {
     let scope = if crate::textos::ingles() {
         match scope {

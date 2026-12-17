@@ -72,6 +72,7 @@ pub(crate) struct Analisis {
 }
 
 pub struct App {
+    pub studio: crate::studio::Studio,
     excel: Option<crate::excel::Excel>,
     agregar_excel: bool,
     acerca: bool,
@@ -150,6 +151,7 @@ impl App {
         let mut doc = Documento::default();
         doc.pregunta = opciones.pregunta.unwrap_or_default();
         let mut app = Self {
+            studio: Default::default(),
             excel: None,
             agregar_excel: false,
             acerca: false,
@@ -561,6 +563,7 @@ impl App {
         if self.guardando() || indice >= self.otros.len() {
             return;
         }
+        self.studio = Default::default();
         let mut otra = self.otros.remove(indice);
         otra.pendiente = self.doc.dataset.is_some() && !self.sin_cambios();
         use std::mem::swap;
@@ -814,6 +817,7 @@ impl App {
         ui.horizontal_wrapped(|ui| self.preferencias(ui));
     }
     pub fn mostrar(&mut self, ui: &mut Ui) {
+        crate::studio::tick(self, ui.ctx());
         if self.acerca {
             let r = egui::Modal::new(egui::Id::unique("about")).show(ui.ctx(), |ui| {
                 ui.set_width(ui.ctx().content_rect().width().min(370.) - 36.);
@@ -823,6 +827,8 @@ impl App {
                 ui.add_space(10.);
                 ui.collapsing(crate::textos::tr("Historial de versiones"), |ui| {
                     ui.strong(env!("CARGO_PKG_VERSION"));
+                    ui.label(if crate::textos::ingles(){"Code, AI, regression plots and significance."}else{"Código, IA, gráficos de regresión y significación."});
+                    ui.strong("0.0.3");
                     ui.label(if crate::textos::ingles(){"Dark mode, connections and neural weights."}else{"Modo oscuro, conexiones y pesos neuronales."});
                     ui.strong("0.0.2");
                     ui.label(crate::catalogo::nombre("hypothesis"));
@@ -1040,35 +1046,35 @@ impl App {
 
     /// Panel izquierdo: alterna «Datos» y «Operaciones».
     fn panel_lateral(&mut self, ui: &mut Ui) {
-        egui::Frame::new()
-            .fill(tema::panel_hundido())
-            .corner_radius(8)
-            .inner_margin(3)
-            .show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.columns(2, |cols| {
-                    for (col, (lateral, icono, clave)) in cols.iter_mut().zip([
-                        (Lateral::Datos, Icono::Tabla, "lateral.datos"),
-                        (
-                            Lateral::Operaciones,
-                            Icono::Biblioteca,
-                            "lateral.operaciones",
-                        ),
-                    ]) {
-                        let activo = self.lateral == lateral;
-                        let ancho = col.available_width();
-                        col.allocate_ui_with_layout(
-                            egui::vec2(ancho, 28.0),
-                            egui::Layout::centered_and_justified(egui::Direction::LeftToRight),
-                            |ui| {
-                                if iconos::boton_con(ui, icono, t(clave), true, activo).clicked() {
-                                    self.lateral = lateral;
-                                }
-                            },
-                        );
-                    }
+        ui.columns(2, |cols| {
+            for (col, (lateral, clave)) in cols.iter_mut().zip([
+                (Lateral::Datos, "lateral.datos"),
+                (Lateral::Operaciones, "lateral.operaciones"),
+            ]) {
+                let activo = self.lateral == lateral;
+                let label = RichText::new(t(clave)).color(if activo {
+                    tema::acento_hover()
+                } else {
+                    tema::texto_suave()
                 });
-            });
+                let r = col.add_sized(
+                    [col.available_width(), 32.],
+                    egui::Button::new(label).frame(false),
+                );
+                col.painter().hline(
+                    r.rect.x_range(),
+                    r.rect.bottom(),
+                    if activo {
+                        (2., tema::acento())
+                    } else {
+                        (1., tema::borde())
+                    },
+                );
+                if r.clicked() {
+                    self.lateral = lateral;
+                }
+            }
+        });
         ui.add_space(10.0);
         match self.lateral {
             Lateral::Datos => datos::panel(self, ui),

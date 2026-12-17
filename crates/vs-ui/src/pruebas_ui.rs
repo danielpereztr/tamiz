@@ -2704,3 +2704,86 @@ fn ramas_log_y_original() {
         }
     }
 }
+
+#[test]
+fn studio_script() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ejemplos/prediccion.csv");
+    let dir = tempfile::tempdir().unwrap();
+    let archivo = dir.path().join("regresion.tamiz");
+    let destino = archivo.clone();
+    let csv = dir.path().join("elegidas.csv");
+    let salida_csv = csv.clone();
+    let motor = vs_engine::LocalEngine::new(Arc::new(|| {})).unwrap();
+    let mut app = App::nueva(
+        Box::new(motor),
+        Opciones {
+            exportar_csv: Some(Box::new(move |_| Some(salida_csv.clone()))),
+            guardar_como: Some(Box::new(move || Some(destino.clone()))),
+            abrir_al_inicio: Some(path.into()),
+            ..Default::default()
+        },
+    );
+    app.sesion.agrupar = Duration::ZERO;
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1440., 960.))
+        .with_context_setup(tema::aplicar)
+        .build_ui_state(|ui, app: &mut App| app.mostrar(ui), app);
+    pasos(&mut h, 12);
+    h.get_by_label("Usar estos datos").click();
+    pasos(&mut h, 10);
+
+    let before = h.state().doc.clone();
+    let base = before.fuente().unwrap().id.clone();
+    for x in [
+        "mean(horas)\nsystem(ls)",
+        "lm(nota ~ horas + horas)",
+        "filter(horas > NaN)",
+        "mean(foo)",
+    ] {
+        assert!(crate::studio::code::plan(&before, &base, x).is_err());
+    }
+    let script = "filter(horas > 0)\nlx <- log(horas)\nmean(lx)\nlm(nota ~ lx)";
+    let plan = crate::studio::code::plan(&before, &base, script).unwrap();
+    assert_eq!(plan.ids.len(), 4);
+    h.get_by_label("Código · IA").click();
+    pasos(&mut h, 5);
+    captura(&mut h, "studio");
+    h.get_by_label("ChatGPT").click();
+    pasos(&mut h, 4);
+    h.state_mut().studio.script = script.into();
+    pasos(&mut h, 4);
+    h.get_by_label("Ejecutar pasos · 4").click();
+    pasos(&mut h, 22);
+    assert_eq!(h.state().doc.pasos.len(), before.pasos.len() + 4);
+    let EstadoPaso::Vigente(c::Step::Model { report, .. }) = h.state().estado(&plan.ids[3]) else {
+        panic!(
+            "model {:?} {:?} {:?}",
+            plan.ids,
+            h.state().sel,
+            h.state().estado(&plan.ids[3])
+        )
+    };
+    let img =
+        crate::figura::render(&report, "Regresión lineal · nota ~ lx", &h.state().formato).unwrap();
+    assert_eq!(img.len(), 1440 * 880 * 4);
+    if std::env::var_os("TAMIZ_TEST_IMAGE").is_some() {
+        let op = h.state().doc.paso(&plan.ids[3]).unwrap().visible();
+        crate::figura::copiar(h.state_mut(), &report, &op);
+        let back = h
+            .state_mut()
+            .clipboard
+            .as_mut()
+            .unwrap()
+            .get_image()
+            .unwrap();
+        assert_eq!((back.width, back.height), (1440, 880));
+        assert_eq!(back.bytes.as_ref(), img.as_slice());
+    }
+    assert!(img.iter().filter(|v| **v < 150).count() > 5000);
+    h.state_mut().deshacer();
+    assert_eq!(h.state().doc, before);
+    assert_eq!(
+        [0.0001, 0.001, 0.01, 0.05, 0.1].map(crate::copiar::stars),
+        ["***", "**", "*", ".", ""]
+    );
+}

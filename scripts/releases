@@ -18,6 +18,7 @@ version=$("$base/release/vs-desktop" --version | cut -d' ' -f2)
 dest=$(realpath -m "${1:-$base/releases/$version}")
 mkdir -p "$dest" "$tmp/Tamiz/ejemplos"
 install -m 644 contract/scores.csv ejemplos/*.csv ejemplos/*.tamiz crates/vs-ui/tests/encuesta.xlsx "$tmp/Tamiz/ejemplos/"
+install -m 644 crates/vs-ui/assets/providers/LICENSE "$tmp/Tamiz/LICENSE-LobeHub.txt"
 cat >"$tmp/Tamiz/LEEME.txt" <<TXT
 Tamiz $version · Daniel Pérez-Troncoso · https://danielpereztr.github.io
 

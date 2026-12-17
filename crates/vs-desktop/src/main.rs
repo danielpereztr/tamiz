@@ -56,6 +56,13 @@ fn demo() -> Result<(), String> {
 fn main() -> ExitCode {
     vs_ui::textos::iniciar();
     let argument = std::env::args_os().nth(1);
+    if argument.as_deref().is_some_and(|v| v == "--mcp") {
+        return if vs_ui::studio::serve().is_ok() {
+            ExitCode::SUCCESS
+        } else {
+            ExitCode::FAILURE
+        };
+    }
     if argument.as_deref().is_some_and(|v| v == "--version") {
         println!("Tamiz {}", env!("CARGO_PKG_VERSION"));
         return ExitCode::SUCCESS;

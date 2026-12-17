@@ -18,6 +18,7 @@ use vs_contract as c;
 pub enum Pestana {
     Parametros,
     Explicacion,
+    Studio,
 }
 
 pub fn panel(app: &mut App, ui: &mut Ui) {
@@ -50,11 +51,12 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
             });
     }
     egui::ScrollArea::vertical()
-        .id_salt(("inspector", app.pestana == Pestana::Parametros))
+        .id_salt(("inspector", app.pestana as u8))
         .auto_shrink([false, false])
         .show(ui, |ui| match app.pestana {
             Pestana::Parametros => parametros(app, ui),
             Pestana::Explicacion => explicacion(app, ui),
+            Pestana::Studio => crate::studio::panel(app, ui),
         });
 }
 
@@ -65,15 +67,23 @@ fn pestanas(app: &mut App, ui: &mut Ui) {
         .inner_margin(3)
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.columns(2, |cols| {
+            ui.columns(3, |cols| {
                 for (col, (pestana, clave)) in cols.iter_mut().zip([
-                    (Pestana::Parametros, "inspector.pestana.parametros"),
-                    (Pestana::Explicacion, "inspector.pestana.explicacion"),
+                    (Pestana::Parametros, t("inspector.pestana.parametros")),
+                    (Pestana::Explicacion, t("inspector.pestana.explicacion")),
+                    (
+                        Pestana::Studio,
+                        if crate::textos::ingles() {
+                            "Code · AI"
+                        } else {
+                            "Código · IA"
+                        },
+                    ),
                 ]) {
                     let activa = app.pestana == pestana;
                     let b = col.add_sized(
                         [col.available_width(), 28.0],
-                        egui::Button::selectable(activa, t(clave)),
+                        egui::Button::selectable(activa, clave),
                     );
                     if b.clicked() {
                         app.pestana = pestana;
@@ -412,9 +422,25 @@ fn contenido(app: &mut App, ui: &mut Ui, id: &str) {
     }
 
     if let EstadoPaso::Vigente(step) = &estado {
-        crate::copiar::botones(app, ui, "resultado", |app| {
-            crate::copiar::Tabla::resultado(step, &paso.visible(), &app.formato)
-        });
+        if let c::Step::Model { report, .. } = step
+            && report.confusion.is_none()
+            && report.multiclass.is_none()
+        {
+            if ui
+                .button(if crate::textos::ingles() {
+                    "Copy chart"
+                } else {
+                    "Copiar gráfico"
+                })
+                .clicked()
+            {
+                crate::figura::copiar(app, report, &paso.visible());
+            }
+        } else {
+            crate::copiar::botones(app, ui, "resultado", |app| {
+                crate::copiar::Tabla::resultado(step, &paso.visible(), &app.formato)
+            });
+        }
     }
     if editing_column {
         if let Some(fallo) = &fallo {
@@ -2694,6 +2720,7 @@ pub fn informe_lineal(
                     crate::textos::tr("Error típ."),
                     "t",
                     crate::textos::tr("Valor p"),
+                    "Sig.",
                     crate::textos::tr("IC 95 %"),
                 ] {
                     ui.strong(h);
@@ -2710,6 +2737,10 @@ pub fn informe_lineal(
                     ui.monospace(f.compacto(term.se));
                     ui.monospace(term.test.map_or("—".into(), |(t, _)| f.compacto(t)));
                     ui.monospace(term.test.map_or("—".into(), |(_, prob)| p(prob)));
+                    ui.colored_label(
+                        tema::acento_hover(),
+                        term.test.map_or("", |(_, p)| crate::copiar::stars(p)),
+                    );
                     ui.monospace(format!(
                         "[{}  ·  {}]",
                         f.compacto(term.interval[0]),
@@ -2719,6 +2750,7 @@ pub fn informe_lineal(
                 }
             });
         ui.add_space(10.);
+        ui.label(tema::meta(crate::copiar::legend()));
         ui.label(tema::meta(crate::textos::tr("Pruebas bilaterales e intervalos del 95 % con errores independientes, normales y de varianza constante.")));
     } else {
         ui.label(crate::textos::tr(

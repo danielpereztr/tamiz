@@ -390,6 +390,7 @@ fn lienzo(app: &mut App, ui: &mut Ui) {
 
             // Conexiones primero, para que queden debajo de las tarjetas.
             for paso in &app.doc.pasos {
+                if app.studio.hidden(&paso.id){continue}
                 let Some(entrada) = &paso.entrada else {
                     continue;
                 };
@@ -566,6 +567,7 @@ let origen = ruta.iter().rev().find_map(|pid| {
                 }
             }
             for paso in &app.doc.pasos {
+                if app.studio.hidden(&paso.id){continue}
                 if let Some(a) = tarjeta(
                     app,
                     ui,
