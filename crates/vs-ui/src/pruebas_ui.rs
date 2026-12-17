@@ -2408,6 +2408,7 @@ fn contraste_visual() {
     esperar(&mut h, "Se rechaza H₀");
     elegir(&mut h, "t de una muestra", "t · Welch");
     esperar(&mut h, "p = 0,0064");
+    assert!(h.query_by_label("Pregunta").is_none());
     captura(&mut h, "contraste");
     h.get_by_label("<").click();
     pasos(&mut h, 10);
@@ -2431,6 +2432,7 @@ fn contrastes_proyecto() {
     esperar(&mut h, "Abrir proyecto");
     h.get_by_label("Abrir proyecto").click();
     esperar(&mut h, "p = 0,0064");
+    assert!(h.query_by_label("Pregunta").is_none());
     for (id, expected) in [
         ("m2", 0.006375211225340746),
         ("m3", 0.02509339902701363),

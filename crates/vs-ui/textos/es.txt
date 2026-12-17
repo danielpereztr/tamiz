@@ -165,8 +165,6 @@ atajos.ayuda = Mostrar estos atajos
 atajos.ficha = ¿Qué hace la operación enfocada o seleccionada?
 
 # Lienzo
-lienzo.pregunta = Pregunta
-lienzo.pregunta.pista = ¿Qué quieres averiguar con estos datos?
 lienzo.encuadrar = Encuadrar todo (F)
 lienzo.modo.lista = Lista
 lienzo.modo.lista.ayuda = Ver el análisis como lista ordenada (L)

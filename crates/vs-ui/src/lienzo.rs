@@ -244,7 +244,6 @@ pub fn anadir_operacion(app: &mut App) {
 
 fn cabecera(app: &mut App, ui: &mut Ui) {
     ui.horizontal(|ui| {
-        ui.label(tema::seccion(t("lienzo.pregunta")));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let estrecho = ui.available_width() < 420.0;
             if estrecho {
@@ -285,32 +284,6 @@ fn cabecera(app: &mut App, ui: &mut Ui) {
             }
         });
     });
-    // Pregunta editable con ajuste de línea.
-    let id = Id::unique("pregunta");
-    let mut pregunta = app.doc.pregunta.clone();
-    let r = ui.add(
-        egui::TextEdit::multiline(&mut pregunta)
-            .id(id)
-            .hint_text(t("lienzo.pregunta.pista"))
-            .desired_width(f32::INFINITY)
-            .desired_rows(1)
-            .font(egui::FontId::proportional(17.0))
-            .text_color(tema::TEXTO)
-            .frame(egui::Frame::NONE)
-            .return_key(None),
-    );
-    r.widget_info(|| WidgetInfo::labeled(Role::TextInput, true, t("lienzo.pregunta")));
-    if r.has_focus() {
-        tema::anillo_foco(ui.painter(), r.rect.expand(3.0), 4.0);
-    }
-    if r.changed() {
-        // Intro termina la edición en lugar de crear un salto de línea.
-        let pregunta = pregunta.replace('\n', " ");
-        app.editar_agrupado(Some(id), |d| d.pregunta = pregunta);
-    }
-    if r.lost_focus() {
-        app.fin_edicion(id);
-    }
 }
 
 /// Rectángulo de escena que encuadra todas las tarjetas.
