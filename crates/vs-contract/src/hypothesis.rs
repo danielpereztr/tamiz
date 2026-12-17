@@ -102,6 +102,8 @@ pub struct TestReport {
     pub n: u64,
     pub missing: u64,
     pub p: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub standardized: Option<f64>,
     pub statistic: f64,
     pub symbol: String,
     pub estimate: Option<f64>,

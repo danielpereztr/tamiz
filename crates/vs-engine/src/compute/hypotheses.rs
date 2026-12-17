@@ -140,6 +140,7 @@ pub(super) fn run(t: &Table, id: &str, q: &Hypothesis, cancel: &AtomicBool) -> R
         missing: (t.count() - x.len()) as u64,
         p: 0.,
         symbol: String::new(),
+        standardized: None,
         statistic: 0.,
         estimate: None,
         df: vec![],
@@ -193,7 +194,10 @@ pub(super) fn run(t: &Table, id: &str, q: &Hypothesis, cancel: &AtomicBool) -> R
     }
     let normal = Normal::standard();
     let alpha = q.alpha / 2.;
-    let ztest = |z: f64| tails(tail, normal.cdf(z), normal.sf(z));
+    let mut ztest = |z: f64| {
+        r.standardized = Some(z);
+        tails(tail, normal.cdf(z), normal.sf(z))
+    };
     let (symbol, stat, p) = match k {
         OneT | PairedT | Student | Welch | Variance | VarianceRatio => {
             if k == PairedT {
@@ -384,6 +388,7 @@ pub(super) fn run(t: &Table, id: &str, q: &Hypothesis, cancel: &AtomicBool) -> R
                 r.interval = Some([(z - m).tanh(), (z + m).tanh()])
             }
             let z = cor * ((n - 2.) / (1. - cor * cor)).sqrt();
+            r.standardized = z.is_finite().then_some(z);
             let d = StudentsT::new(0., 1., n - 2.).unwrap();
             (
                 if k == Pearson { "r" } else { "ρ" },

@@ -3494,6 +3494,7 @@ dependencies = [
  "egui_kittest",
  "serde",
  "serde_json",
+ "statrs",
  "tempfile",
  "vs-contract",
  "vs-engine",

@@ -6,6 +6,7 @@ edition.workspace = true
 [dependencies]
 serde.workspace = true
 csv.workspace = true
+statrs = { version = "0.18", default-features = false }
 serde_json = { workspace = true, features = ["float_roundtrip"] }
 vs-contract.workspace = true
 eframe.workspace = true

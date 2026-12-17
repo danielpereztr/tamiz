@@ -1051,6 +1051,7 @@ fn tarjeta(app: &App, ui: &mut Ui, id: &str, seleccionada: bool) -> Option<Accio
     let op_id = paso.op.id_catalogo();
     let categoria = catalogo::spec(op_id).map_or(c::Category::Data, |s| s.category);
     let color_cat = match &paso.op {
+        Operacion::Contraste(q) => crate::contrastes::color(q.kind),
         Operacion::Calcular { operador, .. } if operador.is_model() => {
             catalogo::familia(*operador).1
         }

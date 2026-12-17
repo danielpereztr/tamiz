@@ -4,6 +4,14 @@ Abre **Contraste de hipótesis** en la pantalla inicial y pulsa **Abrir proyecto
 
 ![Tres contrastes sobre la misma tabla. Welch compara las medias de A y B.](screenshots/contrastes.png)
 
+## Cómo leer la campana
+
+En las pruebas t, la curva muestra qué valores del estadístico esperarías si H₀ fuera cierta. El punto negro marca el valor observado. El área azul representa el valor p. En una prueba bilateral se suman las dos colas. Las líneas naranjas marcan los límites de rechazo para el α elegido.
+
+Por ejemplo, con 38 grados de libertad y α del 5 %, los límites bilaterales son −2,024 y 2,024. Si observas t = 0,086, el punto cae cerca del centro y p ≈ 0,932. Los datos no bastan para rechazar H₀. Eso tampoco demuestra que las medias sean iguales.
+
+En Pearson y Spearman se muestra el estadístico t transformado. Dos proporciones, Mann–Whitney y Wilcoxon usan una aproximación normal y muestran z. El gráfico contiguo resume los datos observados.
+
 ## ¿Son las mismas personas?
 
 - **Dos grupos distintos**. En Welch, conecta `antes` a X y `grupo` a Grupo. A tiene 6 personas y una media de 4,33. B tiene 7 y una media de 8,43. La diferencia A − B es −4,10. El intervalo bilateral del 95 % va de −6,77 a −1,42. La línea negra marca el valor nulo y el punto azul la estimación.

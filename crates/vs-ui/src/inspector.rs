@@ -123,8 +123,11 @@ fn contenido(app: &mut App, ui: &mut Ui, id: &str) {
     };
     // Cabecera: operación, categoría y «¿Qué hace?».
     ui.horizontal(|ui| {
-        if let Some(op) = modelo {
-            let (_, color, icono) = catalogo::familia(op);
+        let estilo = match &paso.op {
+            Operacion::Contraste(q) => Some((if crate::textos::ingles() {"Tests"} else {"Contrastes"},crate::contrastes::color(q.kind),Icono::Media)),
+            _ => modelo.map(catalogo::familia),
+        };
+        if let Some((_,color,icono)) = estilo {
             let (r, _) = ui.allocate_exact_size(egui::Vec2::splat(30.), egui::Sense::hover());
             ui.painter().rect_filled(r, 7., tema::tinte(color));
             iconos::pintar(ui.painter(), r.shrink(5.), icono, color);
@@ -132,8 +135,7 @@ fn contenido(app: &mut App, ui: &mut Ui, id: &str) {
             crate::biblioteca::icono_operacion(ui, spec, 32.0, true);
         }
         ui.vertical(|ui| {
-            if let Some(op) = modelo {
-                let (family, color, _) = catalogo::familia(op);
+            if let Some((family,color,_)) = estilo {
                 ui.label(tema::seccion(family).color(color));
             } else if let Some(spec) = catalogo::spec(op_id) {
                 ui.label(tema::seccion(t(catalogo::clave_categoria(spec.category))));

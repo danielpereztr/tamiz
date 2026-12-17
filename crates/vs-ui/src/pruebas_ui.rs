@@ -2510,7 +2510,7 @@ fn contrastes_proyecto() {
                 ),
                 "{kind:?}"
             );
-            if matches!(kind, Spearman | ChiSquare | Wilcoxon | McNemar) {
+            if matches!(kind, Student | Spearman | ChiSquare | Wilcoxon | McNemar) {
                 captura(&mut h, &format!("{kind:?}"));
             }
             total += 1;
@@ -2570,6 +2570,8 @@ fn expandir_variables_y_contrastes() {
     h.get_by_role_and_label(egui::accesskit::Role::Button, "t de una muestra")
         .click();
     esperar(&mut h, "Valor de H₀");
+    escribir_numero(&mut h, "Valor de H₀", "20,25");
+    esperar(&mut h, "Área azul = valor p");
     captura(&mut h, "una-muestra");
     clic_lienzo(&mut h, "Ver las 13 variables");
     pasos(&mut h, 8);

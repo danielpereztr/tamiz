@@ -229,42 +229,59 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
                         ) {
                             continue;
                         }
+                        let color = crate::contrastes::color(k);
                         if primero {
                             ui.add_space(6.);
-                            ui.label(tema::seccion(grupo));
+                            ui.label(tema::seccion(grupo).color(color));
                             primero = false;
                         }
                         alguna = true;
                         ui.push_id(nombre, |ui| {
-                            let disponible = total >= if k.single() { 1 } else { 2 }
-                                && (k.categorical()
-                                    || numericas >= if k.single() || k.grouped() { 1 } else { 2 });
-                            let button = ui
-                                .add_enabled(
-                                    disponible,
-                                    egui::Button::new(RichText::new(nombre).strong()).frame(false),
-                                )
-                                .on_disabled_hover_text(if crate::textos::ingles() {
-                                    "Check input columns"
-                                } else {
-                                    "Revisa las columnas de entrada"
+                            egui::Frame::new()
+                                .inner_margin(7)
+                                .corner_radius(7)
+                                .fill(tema::tinte(color))
+                                .show(ui, |ui| {
+                                    ui.set_width(ui.available_width());
+                                    let disponible = total >= if k.single() { 1 } else { 2 }
+                                        && (k.categorical()
+                                            || numericas
+                                                >= if k.single() || k.grouped() { 1 } else { 2 });
+                                    let button = ui
+                                        .horizontal(|ui| {
+                                            iconos::en_linea(ui, Icono::Media, color);
+                                            ui.add_enabled(
+                                                disponible,
+                                                egui::Button::new(
+                                                    RichText::new(nombre).strong().color(color),
+                                                )
+                                                .frame(false)
+                                                .wrap(),
+                                            )
+                                        })
+                                        .inner
+                                        .on_disabled_hover_text(if crate::textos::ingles() {
+                                            "Check input columns"
+                                        } else {
+                                            "Revisa las columnas de entrada"
+                                        });
+                                    if button.clicked() {
+                                        accion = Some(Accion::Anadir("hypothesis"));
+                                        contraste = Some(k);
+                                    }
+                                    ui.label(tema::meta(pregunta));
+                                    ui.collapsing(
+                                        if crate::textos::ingles() {
+                                            "Example"
+                                        } else {
+                                            "Ejemplo"
+                                        },
+                                        |ui| {
+                                            ui.label(ejemplo);
+                                            ui.label(tema::meta(crate::contrastes::help(k)));
+                                        },
+                                    );
                                 });
-                            if button.clicked() {
-                                accion = Some(Accion::Anadir("hypothesis"));
-                                contraste = Some(k);
-                            }
-                            ui.label(tema::meta(pregunta));
-                            ui.collapsing(
-                                if crate::textos::ingles() {
-                                    "Example"
-                                } else {
-                                    "Ejemplo"
-                                },
-                                |ui| {
-                                    ui.label(ejemplo);
-                                    ui.label(tema::meta(crate::contrastes::help(k)));
-                                },
-                            );
                         });
                     }
                 }
