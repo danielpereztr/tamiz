@@ -823,7 +823,19 @@ pub fn grafico(ui: &mut Ui, id: &str, q: &Hypothesis, r: &vs_contract::TestRepor
             };
             let key = ui.scope_id().with(("test-view", id, q.kind as u8));
             let mut view = ui.data(|d| d.get_temp::<u8>(key)).unwrap_or(0);
+            ui.spacing_mut().item_spacing.x = 24.;
             ui.columns(cols, |cells| {
+                for (i, cell) in cells.iter_mut().enumerate() {
+                    cell.spacing_mut().item_spacing.x = 8.;
+                    if i > 0 {
+                        let top = cell.cursor().min;
+                        cell.painter().vline(
+                            top.x - 12.,
+                            top.y..=top.y + height + 18.,
+                            (1., tema::SEPARADOR),
+                        );
+                    }
+                }
                 if cols > 1 {
                     datos(&mut cells[0], q, r, height, f);
                 }

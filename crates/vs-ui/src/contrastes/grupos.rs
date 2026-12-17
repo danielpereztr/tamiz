@@ -23,7 +23,7 @@ pub(super) fn draw(
     } else {
         lang("Frecuencia relativa", "Relative frequency")
     };
-    ui.label(tema::meta(format!("{label} · {} · | {summary}", q.x)));
+    ui.strong(format!("{label} · {}", q.x));
     let row = ((height - 20.) / plots.len() as f32).clamp(44., 85.);
     let max = plots
         .iter()
@@ -74,7 +74,13 @@ pub(super) fn draw(
             FontId::proportional(13.),
             tema::TEXTO,
         );
-        pen.rect_filled(rect, 4., tema::PANEL_HUNDIDO);
+        pen.rect_filled(
+            rect.expand2(vec2(8., 0.)),
+            5.,
+            tema::tinte(col).lerp_to_gamma(tema::PANEL, 0.44),
+        );
+        let x = at(*center);
+        pen.vline(x, rect.y_range(), (1.5, tema::TEXTO));
         let mut tip = title;
         match d {
             GroupPlot::Points(values) => {
@@ -97,7 +103,7 @@ pub(super) fn draw(
                         });
                     lanes[lane] = x;
                     let pt = pos2(x, rect.bottom() - 4. - lane as f32 * 7.);
-                    pen.circle_filled(pt, 3., col);
+                    pen.circle_filled(pt, 3.2, col);
                     if res.hover_pos().is_some_and(|p| p.distance(pt) < 5.) {
                         let count = values.iter().filter(|&&w| w == v).count();
                         tip = format!("{name} · {} = {}  (n = {count})", q.x, f.numero(v));
@@ -136,9 +142,11 @@ pub(super) fn draw(
                 }
             }
         }
-        let x = at(*center);
-        pen.vline(x, rect.y_range(), (4., tema::PANEL));
-        pen.vline(x, rect.y_range(), (2., tema::TEXTO));
+        if matches!(d, GroupPlot::Counts(_)) {
+            pen.vline(x, rect.y_range(), (3.5, tema::PANEL));
+            pen.vline(x, rect.y_range(), (1.5, tema::TEXTO));
+        }
+        pen.hline(x - 3. ..=x + 3., rect.top(), (2., tema::TEXTO));
         res.on_hover_text(tip);
     }
     let (a, _) = ui.allocate_exact_size(vec2(width, 16.), Sense::hover());
@@ -170,7 +178,7 @@ pub(super) fn effect(
         _ if q.kind == PairedT => format!("{} − {}", q.x, q.y),
         _ => q.x.clone(),
     };
-    ui.label(tema::meta(format!("{} · {title}", target(q.kind))));
+    ui.strong(format!("{} · {title}", target(q.kind)));
     let (area, res) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
     let pen = ui.painter();
     let low = lo.min(q.null);
@@ -189,6 +197,12 @@ pub(super) fn effect(
         FontId::proportional(21.),
         col,
     );
+    pen.hline(area.x_range(), y, (1., tema::BORDE));
+    pen.rect_filled(
+        Rect::from_min_max(pos2(at(lo), y - 9.), pos2(at(hi), y + 9.)),
+        4.,
+        tema::tinte(col),
+    );
     pen.vline(at(q.null), y - 17. ..=y + 17., (2., tema::CAT_RESUMIR));
     pen.text(
         pos2(at(q.null), y + 18.),
@@ -197,12 +211,12 @@ pub(super) fn effect(
         FontId::proportional(12.),
         tema::CAT_RESUMIR,
     );
-    pen.hline(at(lo)..=at(hi), y, (3., col));
+    pen.hline(at(lo)..=at(hi), y, (2., col));
     for x in [lo, hi] {
         pen.vline(at(x), y - 6. ..=y + 6., (2., col));
     }
-    pen.circle_filled(pos2(at(v), y), 6., tema::PANEL);
-    pen.circle_filled(pos2(at(v), y), 4.5, col);
+    pen.circle_filled(pos2(at(v), y), 7., tema::PANEL);
+    pen.circle_filled(pos2(at(v), y), 5., col);
     let ci = lang("IC bilateral", "Two-sided CI");
     pen.text(
         area.center_bottom(),

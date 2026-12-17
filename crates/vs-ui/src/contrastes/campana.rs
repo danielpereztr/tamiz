@@ -93,15 +93,16 @@ impl Curve {
         for pair in samples.windows(2) {
             let a = point(pair[0]);
             let b = point(pair[1]);
-            let fill = if self.shaded((pair[0] + pair[1]) * 0.5, q.tail) {
-                tema::ACENTO_MEDIO
+            let (fill, base) = if self.shaded((pair[0] + pair[1]) * 0.5, q.tail) {
+                (tema::ACENTO_MEDIO, egui::Color32::from_rgb(204, 220, 252))
             } else {
-                tema::FONDO
+                (tema::ACENTO_SUAVE, tema::PANEL_HUNDIDO)
             };
             let i = mesh.vertices.len() as u32;
-            for pt in [a, b, pos2(b.x, rect.bottom()), pos2(a.x, rect.bottom())] {
-                mesh.colored_vertex(pt, fill);
-            }
+            mesh.colored_vertex(a, fill);
+            mesh.colored_vertex(b, fill);
+            mesh.colored_vertex(pos2(b.x, rect.bottom()), base);
+            mesh.colored_vertex(pos2(a.x, rect.bottom()), base);
             mesh.add_triangle(i, i + 1, i + 2);
             mesh.add_triangle(i, i + 2, i + 3);
             line.push(a);
@@ -132,7 +133,11 @@ impl Curve {
         }
         for v in [-critical, critical] {
             if v.abs() <= limit && (q.tail == Tail::Both || (q.tail == Tail::Less) == (v < 0.)) {
-                pen.vline(x(v), rect.y_range(), (1.5, tema::CAT_RESUMIR));
+                let mut y = rect.bottom();
+                while y > rect.top() {
+                    pen.vline(x(v), (y - 5.).max(rect.top())..=y, (1.5, tema::CAT_RESUMIR));
+                    y -= 8.;
+                }
             }
         }
         let edge = limit.floor();
@@ -147,6 +152,7 @@ impl Curve {
         }
         let pos = point(obs.clamp(-limit, limit));
         pen.vline(pos.x, rect.y_range(), (1.5, tema::TEXTO));
+        pen.circle_filled(pos, 6., tema::PANEL);
         pen.circle_filled(pos, 4., tema::TEXTO);
         let label = if outside {
             lang("Fuera de escala", "Off scale")
