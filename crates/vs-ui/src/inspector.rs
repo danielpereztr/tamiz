@@ -50,13 +50,17 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
                     .show(ui, |ui| ficha::panel(app, ui, id));
             });
     }
+    if app.pestana == Pestana::Studio {
+        crate::studio::panel(app, ui);
+        return;
+    }
     egui::ScrollArea::vertical()
         .id_salt(("inspector", app.pestana as u8))
         .auto_shrink([false, false])
         .show(ui, |ui| match app.pestana {
             Pestana::Parametros => parametros(app, ui),
             Pestana::Explicacion => explicacion(app, ui),
-            Pestana::Studio => crate::studio::panel(app, ui),
+            Pestana::Studio => unreachable!(),
         });
 }
 
@@ -71,14 +75,7 @@ fn pestanas(app: &mut App, ui: &mut Ui) {
                 for (col, (pestana, clave)) in cols.iter_mut().zip([
                     (Pestana::Parametros, t("inspector.pestana.parametros")),
                     (Pestana::Explicacion, t("inspector.pestana.explicacion")),
-                    (
-                        Pestana::Studio,
-                        if crate::textos::ingles() {
-                            "Code · AI"
-                        } else {
-                            "Código · IA"
-                        },
-                    ),
+                    (Pestana::Studio, "Chat"),
                 ]) {
                     let activa = app.pestana == pestana;
                     let b = col.add_sized(

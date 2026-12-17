@@ -18,6 +18,27 @@ pub struct Tabla {
 }
 
 impl Tabla {
+    pub(crate) fn compact(&self) -> String {
+        let mut lines = vec![format!("{} · {}", self.title, self.detail)];
+        for row in &self.rows {
+            if let [Cell::Text(name), Cell::Number(v)] = row.as_slice() {
+                if name.starts_with("n · ") {
+                    continue;
+                }
+                lines.push(
+                    format!("{name} = {v:.6}")
+                        .trim_end_matches('0')
+                        .trim_end_matches('.')
+                        .to_owned(),
+                );
+                if *v != 0. && v.abs() < 0.0001 {
+                    *lines.last_mut().unwrap() = format!("{name} = {v:.4e}");
+                }
+            }
+        }
+        lines.join("\n").chars().take(2200).collect()
+    }
+
     pub fn pagina(page: &Page, name: &str, index: u64) -> Self {
         Self {
             title: name.into(),

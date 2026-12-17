@@ -1,6 +1,6 @@
 # Tamiz
 
-[English](README.md) · **Español** · [Descargar 0.0.4](https://github.com/danielpereztr/tamiz/releases/tag/0.0.4)
+[English](README.md) · **Español** · [Descargar 0.0.5](https://github.com/danielpereztr/tamiz/releases/tag/0.0.5)
 
 Tamiz es una aplicación de escritorio para hacer estadística conectando datos, variables y modelos. Puedes seguir una fila a través de un filtro, comparar dos ramas o conectar varias predictoras a una regresión y consultar los coeficientes. El motor de Rust ejecuta los cálculos en tu equipo.
 
@@ -8,7 +8,9 @@ Tamiz es una aplicación de escritorio para hacer estadística conectando datos,
 
 ## Código e IA opcional
 
-Abre `ejemplos/prediccion.csv`, selecciona la tabla y entra en **Código · IA**. Prueba estas cuatro líneas sin instalar R ni conectar una cuenta.
+En **Chat**, pregunta «¿Qué es una regresión?» o pide «Calcula la media de horas». Con un asistente puedes crear nodos directamente y deshacerlos juntos. Para combinar cálculos y explicaciones, activa **Compartir resultados para interpretarlos**. [Guía del chat](docs/assistants.md).
+
+Abre `ejemplos/prediccion.csv`, selecciona la tabla y entra en **Chat → Código sin IA**. Prueba estas cuatro líneas sin instalar R ni conectar una cuenta.
 
 ```r
 filter(horas > 0)
@@ -25,8 +27,8 @@ El filtro excluye los dos ceros antes del logaritmo. La media y la regresión pa
 
 | Sistema | Paquete portátil | Después de extraer todo el contenido |
 | --- | --- | --- |
-| Windows x64 | [Descargar ZIP](https://github.com/danielpereztr/tamiz/releases/download/0.0.4/Tamiz-0.0.4-windows-x86_64.zip) | Abre `Tamiz.exe`. |
-| Linux x86-64 | [Descargar tar.gz](https://github.com/danielpereztr/tamiz/releases/download/0.0.4/Tamiz-0.0.4-linux-x86_64.tar.gz) | Abre un terminal en la carpeta extraída y ejecuta `./Tamiz`. |
+| Windows x64 | [Descargar ZIP](https://github.com/danielpereztr/tamiz/releases/download/0.0.5/Tamiz-0.0.5-windows-x86_64.zip) | Abre `Tamiz.exe`. |
+| Linux x86-64 | [Descargar tar.gz](https://github.com/danielpereztr/tamiz/releases/download/0.0.5/Tamiz-0.0.5-linux-x86_64.tar.gz) | Abre un terminal en la carpeta extraída y ejecuta `./Tamiz`. |
 
 Conserva la carpeta **ejemplos** junto al ejecutable. Puedes cambiar el idioma en la pantalla inicial o en **Más**. Ambas versiones necesitan OpenGL. La de Linux está pensada para sistemas recientes con glibc 2.39 o posterior. Hemos probado la de Windows con Wine. Falta validarla en Windows nativo.
 

@@ -80,23 +80,53 @@ fn decode(raw: &str) -> Result<String, String> {
         .map(str::to_string)
         .ok_or("API · invalid response".into())
 }
+fn command() -> Command {
+    #[cfg(not(windows))]
+    let cmd = Command::new("codex");
+    #[cfg(windows)]
+    {
+        let mut cmd = Command::new("codex");
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            if let Some(script) = std::env::var_os("PATH").and_then(|p| {
+                std::env::split_paths(&p)
+                    .chain(
+                        std::env::var_os("APPDATA")
+                            .map(|v| std::path::PathBuf::from(v).join("npm")),
+                    )
+                    .map(|d| d.join("node_modules/@openai/codex/bin/codex.js"))
+                    .find(|p| p.is_file())
+            }) {
+                cmd = Command::new("node");
+                cmd.arg(script);
+            }
+            cmd.creation_flags(0x08000000);
+        }
+        return cmd;
+    }
+    #[cfg(not(windows))]
+    cmd
+}
+pub(super) fn status() -> bool {
+    let Ok(result) = command()
+        .args(["login", "status"])
+        .stdin(Stdio::null())
+        .output()
+    else {
+        return false;
+    };
+    result.status.success()
+        && [result.stdout, result.stderr].iter().any(|out| {
+            String::from_utf8_lossy(out)
+                .to_lowercase()
+                .contains("chatgpt")
+        })
+}
 fn codex(s: &str, stop: &Stop) -> std::io::Result<String> {
     let dir = tempfile::tempdir()?;
     let out = tempfile::tempfile()?;
-    let mut cmd = Command::new("codex");
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        if let Some(script) = std::env::var_os("PATH").and_then(|p| {
-            std::env::split_paths(&p)
-                .map(|d| d.join("node_modules/@openai/codex/bin/codex.js"))
-                .find(|p| p.is_file())
-        }) {
-            cmd = Command::new("node");
-            cmd.arg(script);
-        }
-        cmd.creation_flags(0x08000000);
-    }
+    let mut cmd = command();
     let mut child = cmd
         .args([
             "exec",

@@ -563,7 +563,7 @@ impl App {
         if self.guardando() || indice >= self.otros.len() {
             return;
         }
-        self.studio = Default::default();
+        self.studio.reset_chat();
         let mut otra = self.otros.remove(indice);
         otra.pendiente = self.doc.dataset.is_some() && !self.sin_cambios();
         use std::mem::swap;
@@ -827,6 +827,8 @@ impl App {
                 ui.add_space(10.);
                 ui.collapsing(crate::textos::tr("Historial de versiones"), |ui| {
                     ui.strong(env!("CARGO_PKG_VERSION"));
+                    ui.label(if crate::textos::ingles(){"Dedicated chat, access checks and animated proposals."}else{"Chat independiente, comprobación de acceso y propuestas animadas."});
+                    ui.strong("0.0.4");
                     ui.label(if crate::textos::ingles(){"Code, AI, regression plots and significance."}else{"Código, IA, gráficos de regresión y significación."});
                     ui.strong("0.0.3");
                     ui.label(if crate::textos::ingles(){"Dark mode, connections and neural weights."}else{"Modo oscuro, conexiones y pesos neuronales."});

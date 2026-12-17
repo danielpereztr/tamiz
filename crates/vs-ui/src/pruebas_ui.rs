@@ -2745,10 +2745,86 @@ fn studio_script() {
     let script = "filter(horas > 0)\nlx <- log(horas)\nmean(lx)\nlm(nota ~ lx)";
     let plan = crate::studio::code::plan(&before, &base, script).unwrap();
     assert_eq!(plan.ids.len(), 4);
-    h.get_by_label("Código · IA").click();
+    h.get_by_label("Chat").click();
     pasos(&mut h, 5);
     captura(&mut h, "studio");
-    h.get_by_label("ChatGPT").click();
+    h.state_mut().studio.fixture();
+    pasos(&mut h, 4);
+    h.get_by_label("Abrir chat").click();
+    pasos(&mut h, 5);
+    captura(&mut h, "chat");
+    if std::env::var_os("TAMIZ_LIVE_DEMO").is_some() {
+        h.state_mut().studio.share = true;
+        h.state_mut().studio.prompt =
+            "Calcula la media de horas y explícame el resultado en una frase.".into();
+        pasos(&mut h, 4);
+        h.get_by_label("Enviar").click();
+        pasos(&mut h, 4);
+        for _ in 0..900 {
+            pasos(&mut h, 2);
+            if let Some(answer) = h.state().studio.response() {
+                let a = answer.as_ref().unwrap();
+                if a.contains("\n\n") {
+                    break;
+                }
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        let a = h.state().studio.response().unwrap().as_ref().unwrap();
+        eprintln!("LIVE {a}");
+        assert!(a.contains("5.01125") && a.contains("\n\n"));
+        assert_eq!(h.state().doc.pasos.len(), before.pasos.len() + 1);
+        return;
+    }
+    assert!(h.query_by_label("Código sin IA").is_none());
+    assert!(h.query_by_label("API").is_none());
+    let rev = h.state().sesion.revision();
+    h.state_mut().studio.mock_reply(base.clone(), rev);
+    pasos(&mut h, 4);
+    captura(&mut h, "reply");
+    if std::env::var_os("VS_UI_CAPTURAS").is_some() {
+        tema::alternar(&h.ctx);
+        pasos(&mut h, 5);
+        captura(&mut h, "dark");
+        tema::alternar(&h.ctx);
+        pasos(&mut h, 5);
+    }
+    h.get_by_label("Revisar pasos").click();
+    pasos(&mut h, 4);
+    assert!(h.state().studio.script.contains("lm(nota ~ horas)"));
+    h.get_by_label("‹ Chat").click();
+    pasos(&mut h, 4);
+    h.get_by_label("Nuevo chat").click();
+    pasos(&mut h, 4);
+    let sel = h.state().sel.clone();
+    for answer in [
+        "Hola",
+        "Ejemplo: mean(horas)",
+        "RUN\nmean(horas)\nsystem(x)",
+    ] {
+        h.state_mut().studio.fake(&base, rev, sel.clone(), answer);
+        pasos(&mut h, 4);
+        assert_eq!(h.state().doc, before);
+    }
+    h.state_mut()
+        .studio
+        .fake(&base, rev, sel.clone(), "RUN_EXPLAIN\nmean(horas)");
+    pasos(&mut h, 25);
+    assert_eq!(h.state().doc.pasos.len(), before.pasos.len() + 1);
+    let response = h.state().studio.response().unwrap().as_ref().unwrap();
+    assert!(
+        response.contains("5.01125") && response.contains("160"),
+        "{response}"
+    );
+    h.state_mut().deshacer();
+    pasos(&mut h, 10);
+    assert_eq!(h.state().doc, before);
+    h.state_mut()
+        .studio
+        .fake(&base, rev, sel, "RUN\nmean(horas)");
+    pasos(&mut h, 5);
+    assert_eq!(h.state().doc, before);
+    h.get_by_label("Código").click();
     pasos(&mut h, 4);
     h.state_mut().studio.script = script.into();
     pasos(&mut h, 4);
