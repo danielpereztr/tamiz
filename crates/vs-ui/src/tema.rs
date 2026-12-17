@@ -260,6 +260,7 @@ pub fn color_operacion(id: &str, cat: c::Category) -> Color32 {
         "select" | "assemble" => Color32::from_rgb(0, 116, 132),
         "long" => Color32::from_rgb(162, 69, 105),
         "sort" => Color32::from_rgb(74, 90, 145),
+        "hypothesis" => Color32::from_rgb(146, 55, 115),
         "covariance" | "pearson" => Color32::from_rgb(181, 83, 22),
         _ => color_categoria(cat),
     }

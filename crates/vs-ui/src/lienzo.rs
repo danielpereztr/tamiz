@@ -81,6 +81,21 @@ fn entradas(op: &Operacion) -> Vec<(&'static str, &str, Color32)> {
                 (crate::textos::tr("Y · Predicha"), objetivo, Y),
             ]
         }
+        Operacion::Contraste(q) => {
+            let mut v = vec![("X", q.x.as_str(), X)];
+            if !q.kind.single() {
+                v.push((
+                    if q.kind.grouped() {
+                        crate::textos::tr("Grupo")
+                    } else {
+                        "Y"
+                    },
+                    &q.y,
+                    Y,
+                ))
+            }
+            v
+        }
         Operacion::Par { x, y, .. } => vec![("X", x, X), ("Y", y, Y)],
         Operacion::Resumir { columna, .. } => vec![("Variable", columna, X)],
         _ => vec![],
@@ -175,7 +190,7 @@ fn asignar(app: &mut App, id: String, indice: usize, col: String) {
                     *objetivo = col;
                 }
             }
-            Operacion::Par { x, y, .. } => {
+            Operacion::Contraste(c::Hypothesis { x, y, .. }) | Operacion::Par { x, y, .. } => {
                 if (indice == 0 && col == *y) || (indice == 1 && col == *x) {
                     std::mem::swap(x, y)
                 } else if indice == 0 {
@@ -992,6 +1007,7 @@ pub fn condicion_rama(app: &App, id: &str) -> String {
 fn cifra_resultado(app: &App, step: &c::Step) -> Option<(String, u64)> {
     let f = &app.formato;
     match step {
+        c::Step::Test { report, .. } => Some((crate::contrastes::p(report.p), report.n)),
         c::Step::Pair { value, n, .. } | c::Step::Mean { value, n, .. } => {
             Some((f.compacto(*value), *n))
         }
@@ -1187,7 +1203,7 @@ fn tarjeta(app: &App, ui: &mut Ui, id: &str, seleccionada: bool) -> Option<Accio
         };
         let vigente = matches!(estado, EstadoPaso::Vigente(_));
         let unidad = match &paso.op {
-            Operacion::Par { .. } => "",
+            Operacion::Contraste(_) | Operacion::Par { .. } => "",
             _ => paso.op.columna().unwrap_or_default(),
         };
         let (cifra, n) = step

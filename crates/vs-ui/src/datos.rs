@@ -141,6 +141,7 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
                         crate::textos::tr("Notas y valores ausentes"),
                     ),
                     ("modelos.csv", crate::textos::tr("Rectas y curvas")),
+                    ("contrastes.tamiz", crate::catalogo::nombre("hypothesis")),
                     ("prediccion.csv", crate::textos::tr("Clasificación y redes")),
                 ] {
                     if ui.button(crate::textos::tr(titulo)).clicked() {

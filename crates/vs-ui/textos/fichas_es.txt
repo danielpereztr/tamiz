@@ -378,3 +378,17 @@ operation.assemble.limite = No une tablas independientes.
 operation.assemble.formula = Salida = columnas conectadas
 operation.assemble.supuestos = Las variables pertenecen a las mismas filas.
 operation.assemble.paso.1 = nota predicción | 0 1 | Conecta las dos variables.
+
+operation.hypothesis.nombre = Contraste de hipótesis
+operation.hypothesis.pregunta = ¿Qué tan compatibles son los datos con mi hipótesis?
+operation.hypothesis.resumen = Compara medias, proporciones, relaciones, rangos o varianzas.
+operation.hypothesis.sinonimos = prueba t Student Welch ANOVA binomial Fisher chi cuadrado McNemar Pearson Spearman Mann Whitney Wilcoxon Kruskal Wallis valor p
+operation.hypothesis.significado = Si H₀ se cumple, p mide la probabilidad de un resultado tan extremo o más, según la alternativa elegida.
+operation.hypothesis.entrada = X para una muestra. Para datos pareados conecta X e Y por fila. Para grupos conecta una medición y su grupo.
+operation.hypothesis.salida = Valor p, estadístico y, cuando procede, estimación e intervalo bilateral.
+operation.hypothesis.ejemplo = Con 2, 4 y 6, la media es 4. Al contrastar una media de 4, t vale 0 y p vale 1.
+operation.hypothesis.ausentes = Se excluye la fila si falta alguna entrada requerida.
+operation.hypothesis.limite = No rechazar H₀ no demuestra igualdad. El valor p tampoco mide el tamaño del efecto.
+operation.hypothesis.formula = t = (media − μ₀) / (s / √n) para una muestra
+operation.hypothesis.supuestos = Elige la dirección y α antes de ver los resultados. Revisa la independencia y los supuestos del método.
+operation.hypothesis.paso.1 = 2 4 6 | 0 1 2 | La media observada coincide con 4.

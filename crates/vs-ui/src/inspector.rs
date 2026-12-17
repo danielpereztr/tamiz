@@ -273,6 +273,12 @@ fn contenido(app: &mut App, ui: &mut Ui, id: &str) {
     let enfocar = std::mem::take(&mut app.enfocar_inspector);
     match &paso.op {
         Operacion::Tabla { modo, columnas } => configurar_tabla(app, ui, id, *modo, columnas),
+        Operacion::Contraste(q) => {
+            if let Some(new) = crate::contrastes::panel(app, ui, id, q, &estado) {
+                set_op(app, id, |op| *op = Operacion::Contraste(new));
+                return;
+            }
+        }
         Operacion::Par { x, y, .. } => {
             for (eje, col) in [("X", x), ("Y", y)] {
                 ui.label(format!("Variable {eje}"));
@@ -2354,11 +2360,12 @@ fn configurar_tabla(app: &mut App, ui: &mut Ui, id: &str, modo: c::Shape, actual
                 ("standard_deviation", crate::textos::tr("Desviación típica")),
                 ("covariance", crate::textos::tr("Covarianza")),
                 ("pearson", "Pearson"),
+                ("hypothesis", catalogo::nombre("hypothesis")),
                 ("linear", crate::textos::tr("Regresión lineal")),
             ] {
                 if ui
                     .add_enabled(
-                        key == "linear"
+                        matches!(key, "linear" | "hypothesis")
                             || total >= 2
                             || total == 1 && matches!(key, "mean" | "standard_deviation"),
                         egui::Button::new(titulo),

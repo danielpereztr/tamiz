@@ -44,6 +44,12 @@ Abre **ejemplos/regresion.tamiz**, pulsa **Abrir proyecto** y selecciona el nodo
 
 Para combinar dos ramas filtradas, empareja las observaciones mediante una clave numérica común y única, como el año. Comprueba que cada rama tenga una observación por año y que las unidades coincidan. Tener el mismo número de filas no garantiza que estén emparejadas.
 
+## Contrastes de hipótesis en la versión de desarrollo
+
+Pulsa **Contraste de hipótesis** en la pantalla inicial o abre [contrastes.tamiz](ejemplos/contrastes.tamiz). Prueba Welch con dos grupos independientes, la t pareada con dos mediciones de cada persona y Fisher con dos variables categóricas. Selecciona un nodo y abre **Explicación** para consultar sus supuestos.
+
+[Guía de los 17 contrastes con ejemplos](docs/contrastes.md). Las descargas originales de la versión 0.0.1 son anteriores a esta función.
+
 ## Guardar y compartir
 
 **Ctrl+S** guarda los datos importados, las conexiones, los parámetros y la posición de los nodos en un archivo `.tamiz`. Los resultados se recalculan al abrirlo. **El proyecto contiene los datos originales sin cifrar, incluidas las filas y columnas descartadas.** Si quieres compartir solo una selección, exporta la tabla final.

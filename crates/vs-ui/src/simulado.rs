@@ -274,7 +274,8 @@ fn reconocer(peticion: &c::Request) -> Option<(Cadena, Vec<String>)> {
         cadena.push(n);
         let entrada = match &n.operation {
             c::Operation::Source { .. } => None,
-            c::Operation::Pair { input, .. }
+            c::Operation::Test { input, .. }
+            | c::Operation::Pair { input, .. }
             | c::Operation::Join { input, .. }
             | c::Operation::Rename { input, .. }
             | c::Operation::Shape { input, .. } => Some(input.as_str()),
@@ -354,7 +355,8 @@ fn sin_guion(peticion: &c::Request) -> c::EventKind {
 
 fn renombrar(step: &mut c::Step, id: &str) {
     match step {
-        c::Step::Pair { id: i, .. }
+        c::Step::Test { id: i, .. }
+        | c::Step::Pair { id: i, .. }
         | c::Step::Shaped { id: i, .. }
         | c::Step::Mean { id: i, .. }
         | c::Step::Filter { id: i, .. }
@@ -642,7 +644,8 @@ mod aciertos {
             cadena.push(n);
             let entrada = match &n.operation {
                 c::Operation::Source { .. } => None,
-                c::Operation::Pair { input, .. }
+                c::Operation::Test { input, .. }
+                | c::Operation::Pair { input, .. }
                 | c::Operation::Join { input, .. }
                 | c::Operation::Rename { input, .. }
                 | c::Operation::Shape { input, .. } => Some(input.as_str()),

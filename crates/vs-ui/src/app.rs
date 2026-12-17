@@ -700,6 +700,9 @@ impl App {
                     format!("{rows} filas · {width} variables")
                 }
             }
+            c::Step::Test { report, .. } => {
+                format!("{} · n = {}", crate::contrastes::p(report.p), report.n)
+            }
             c::Step::Pair { value, n, .. } => format!("{} · n = {n}", f.numero(*value)),
             c::Step::Source { rows, .. }
             | c::Step::Derive { rows, .. }

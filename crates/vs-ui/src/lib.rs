@@ -16,6 +16,7 @@ use vs_contract::Engine;
 mod app;
 mod biblioteca;
 mod catalogo;
+mod contrastes;
 mod copiar;
 mod datos;
 mod excel;

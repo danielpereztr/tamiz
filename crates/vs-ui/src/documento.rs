@@ -149,6 +149,7 @@ impl Medida {
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Operacion {
+    Contraste(c::Hypothesis),
     Categoria {
         columna: String,
         valor: String,
@@ -233,7 +234,7 @@ impl Operacion {
     pub fn tipo(&self) -> TipoPaso {
         match self {
             Operacion::Tabla { .. } => TipoPaso::Tabla,
-            Operacion::Par { .. } => TipoPaso::Resumir,
+            Operacion::Contraste(_) | Operacion::Par { .. } => TipoPaso::Resumir,
             Operacion::Fuente => TipoPaso::Fuente,
             Operacion::Calcular { .. } => TipoPaso::Calcular,
             Operacion::Categoria { .. } | Operacion::Filtrar { .. } => TipoPaso::Filtrar,
@@ -245,6 +246,7 @@ impl Operacion {
     pub fn id_catalogo(&self) -> &'static str {
         match self {
             Operacion::Tabla { modo, .. } => modo.id(),
+            Operacion::Contraste(_) => "hypothesis",
             Operacion::Par { pearson, .. } => {
                 if *pearson {
                     "pearson"
@@ -263,6 +265,7 @@ impl Operacion {
     pub fn columna(&self) -> Option<&str> {
         match self {
             Operacion::Tabla { columnas, .. } => columnas.first().map(String::as_str),
+            Operacion::Contraste(q) => Some(&q.x),
             Operacion::Par { x, .. } => Some(x),
             Operacion::Fuente => None,
             Operacion::Calcular { columna, .. }
@@ -276,6 +279,13 @@ impl Operacion {
     pub fn columnas_usadas(&self) -> Vec<&str> {
         match self {
             Operacion::Tabla { columnas, .. } => columnas.iter().map(String::as_str).collect(),
+            Operacion::Contraste(q) => {
+                if q.kind.single() {
+                    vec![&q.x]
+                } else {
+                    vec![&q.x, &q.y]
+                }
+            }
             Operacion::Par { x, y, .. } => vec![x, y],
             Operacion::Fuente => Vec::new(),
             Operacion::Calcular {
@@ -355,6 +365,10 @@ impl Paso {
                     Operando::Columna(v) => rename(v),
                     _ => {}
                 }
+            }
+            Operacion::Contraste(q) => {
+                rename(&mut q.x);
+                rename(&mut q.y)
             }
             Operacion::Par { x, y, .. } => {
                 rename(x);
@@ -738,7 +752,7 @@ impl Documento {
                         .map(str::to_owned)
                         .collect()
                 }
-                Operacion::Par { .. } => columnas.clear(),
+                Operacion::Contraste(_) | Operacion::Par { .. } => columnas.clear(),
                 Operacion::Categoria { .. } | Operacion::Filtrar { .. } => {}
                 Operacion::Resumir { .. } => columnas.clear(),
             }
@@ -1026,6 +1040,28 @@ impl Documento {
                 }
                 Operacion::Tabla { modo, columnas }
             }
+            "hypothesis" => {
+                let cols = self.columnas_salida(entrada);
+                let cat = self.numericas(entrada).is_empty();
+                let x = if cat { cols.first()?.clone() } else { columna };
+                let y = if cat {
+                    cols.get(1)?.clone()
+                } else {
+                    String::new()
+                };
+                Operacion::Contraste(c::Hypothesis {
+                    kind: if cat {
+                        c::TestKind::ChiSquare
+                    } else {
+                        c::TestKind::OneT
+                    },
+                    x,
+                    y,
+                    null: 0.,
+                    alpha: 0.05,
+                    tail: c::Tail::Both,
+                })
+            }
             "covariance" | "pearson" => {
                 let columnas = self.numericas(entrada);
                 let y = columnas
@@ -1205,6 +1241,10 @@ fn a_nodo(paso: &Paso, dataset: &str) -> Option<c::Node> {
             input: entrada()?,
             kind: *modo,
             columns: columnas.clone(),
+        },
+        Operacion::Contraste(q) => c::Operation::Test {
+            input: entrada()?,
+            test: q.clone(),
         },
         Operacion::Par { x, y, pearson } => c::Operation::Pair {
             input: entrada()?,

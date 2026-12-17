@@ -32,6 +32,10 @@ pub struct Node {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum Operation {
+    Test {
+        input: String,
+        test: Hypothesis,
+    },
     Join {
         input: String,
         name: String,
@@ -158,6 +162,10 @@ pub enum OkStatus {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Step {
+    Test {
+        id: String,
+        report: Box<TestReport>,
+    },
     Pair {
         id: String,
         n: u64,
@@ -397,3 +405,5 @@ impl Page {
             .map(String::as_str)
     }
 }
+mod hypothesis;
+pub use hypothesis::*;

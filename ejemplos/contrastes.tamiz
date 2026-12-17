@@ -1,0 +1,15 @@
+{"version":1,"tamiz":"0.0.1","filas":13,"columnas":["antes","despues","grupo","exito","control"],"pregunta":"¿Difieren las medias de A y B? ¿Cambian las mediciones de una misma persona?","pasos":[{"id":"s1","entrada":null,"op":"Fuente"},{"id":"m2","entrada":"s1","op":{"Contraste":{"kind":"welch","x":"antes","y":"grupo","null":0,"alpha":0.05,"tail":"both"}}},{"id":"m3","entrada":"s1","op":{"Contraste":{"kind":"paired_t","x":"antes","y":"despues","null":0,"alpha":0.05,"tail":"both"}}},{"id":"m4","entrada":"s1","op":{"Contraste":{"kind":"fisher","x":"exito","y":"grupo","null":0,"alpha":0.05,"tail":"both"}}}],"posiciones":{"s1":[0,192],"m2":[310,0],"m3":[310,208],"m4":[310,416]},"seleccion":"m2"}
+antes,despues,grupo,exito,control
+2,1,A,1,1
+4,5,A,1,0
+3,2,A,0,1
+7,7,A,1,0
+6,3,A,1,0
+4,1,A,1,0
+9,7,B,0,0
+6,8,B,0,0
+8,4,B,1,1
+12,10,B,0,0
+11,9,B,0,1
+8,5,B,1,1
+5,6,B,0,0

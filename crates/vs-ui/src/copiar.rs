@@ -118,6 +118,50 @@ impl Tabla {
                 add(crate::textos::tr("Filas"), *rows as f64);
                 add("Variables", *width as f64);
             }
+            Step::Test { report: r, .. } => {
+                add("n", r.n as f64);
+                add(crate::textos::tr("Ausentes"), r.missing as f64);
+                if let Operacion::Contraste(q) = op {
+                    add("α", q.alpha);
+                    for (key, v) in r.metrics() {
+                        add(
+                            match key {
+                                "statistic" => &r.symbol,
+                                "estimate" => crate::contrastes::target(q.kind),
+                                "lower" => {
+                                    if crate::textos::ingles() {
+                                        "Lower CI"
+                                    } else {
+                                        "IC inferior"
+                                    }
+                                }
+                                "upper" => {
+                                    if crate::textos::ingles() {
+                                        "Upper CI"
+                                    } else {
+                                        "IC superior"
+                                    }
+                                }
+                                _ => key,
+                            },
+                            v,
+                        )
+                    }
+                    for (name, n, _) in &r.groups {
+                        add(&format!("n · {name}"), *n as f64);
+                    }
+                    if r.zeros > 0 {
+                        add(
+                            if crate::textos::ingles() {
+                                "Zero differences"
+                            } else {
+                                "Diferencias nulas"
+                            },
+                            r.zeros as f64,
+                        );
+                    }
+                }
+            }
             Step::Pair {
                 value, n, missing, ..
             } => {
@@ -452,7 +496,7 @@ impl Tabla {
         let mut rows = Vec::new();
         for paso in &app.doc.pasos {
             match &paso.op {
-                Operacion::Par { .. } | Operacion::Resumir { .. } => {}
+                Operacion::Contraste(_) | Operacion::Par { .. } | Operacion::Resumir { .. } => {}
                 Operacion::Calcular { operador, .. } if operador.is_model() => {}
                 _ => continue,
             }
@@ -460,6 +504,7 @@ impl Tabla {
                 continue;
             };
             let (n, excluded) = match &step {
+                Step::Test { report, .. } => (report.n, report.missing),
                 Step::Pair { n, missing, .. }
                 | Step::Mean { n, missing, .. }
                 | Step::Summary { n, missing, .. } => (*n, *missing),
@@ -492,6 +537,7 @@ impl Tabla {
                 ])
             };
             match step {
+                Step::Test { report, .. } => add("p", report.p),
                 Step::Pair { value, .. } => add(catalogo::nombre(paso.op.id_catalogo()), value),
                 Step::Mean { value, .. } => add(crate::textos::tr("Media"), value),
                 Step::Summary { output, .. } => {

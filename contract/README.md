@@ -94,3 +94,9 @@ En un filtro, `Expression::All { conditions }` combina predicados simples con Y.
 En `Expression::Fit`, `multinomial` acepta una Y numérica discreta o categórica con 3 a 16 clases representadas en entrenamiento. La salida contiene la clase más probable. `ModelReport.multiclass` incluye etiquetas, recuentos por clase real y predicha, exactitud y pérdida logarítmica de validación. Se optimiza la entropía cruzada con gradiente acelerado hasta 500 iteraciones o gradiente máximo inferior a 1e-7. No se estiman errores típicos multinomiales.
 
 `ridge` minimiza la suma de cuadrados residual más λ por la suma de cuadrados de los coeficientes estandarizados, sin penalizar la constante. `neighbors` predice la media de los k vecinos de menor distancia euclídea y desempata por orden de entrenamiento. Ambos estandarizan X con la media y desviación de entrenamiento. La red de una o dos capas conserva las representaciones `neural` y `deep` de los archivos existentes.
+
+### Contrastes
+
+`Operation::Test { input, test }` es un nodo terminal. [Hypothesis](../crates/vs-contract/src/hypothesis.rs) guarda el método, X, Y, la referencia nula, α y la alternativa. En una muestra se ignora Y. Para grupos independientes Y es el factor y para pares es la segunda medición. La cola `both` indica el contraste global en ANOVA, Kruskal–Wallis, independencia y McNemar.
+
+`Step::Test` devuelve el estadístico, p sin redondear, tamaño efectivo, ausentes y, según el método, grados de libertad, estimación, intervalo bilateral, resúmenes por grupo o recuentos cruzados. En Wilcoxon, `zeros` cuenta las diferencias nulas excluidas además de los ausentes. Los valores del [patrón de R](hypotheses.tsv) se regeneran con [hypotheses.R](hypotheses.R). Véase la [guía](../docs/contrastes.md) para supuestos y aproximaciones.

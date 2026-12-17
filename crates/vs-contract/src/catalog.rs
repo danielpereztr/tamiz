@@ -146,6 +146,7 @@ pub const OPERATIONS: &[OperationSpec] = &[
     spec!("complete", Filter, true, Table, NumericColumn),
     spec!("distinct", Filter, true, Table, NumericColumn),
     spec!("mean", Summary, true, Scalar, NumericColumn),
+    spec!("hypothesis", Summary, true, Scalar, NumericColumn),
     spec!(
         "covariance",
         Summary,

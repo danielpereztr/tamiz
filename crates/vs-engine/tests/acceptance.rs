@@ -1007,3 +1007,127 @@ fn linear_twenty_predictors() {
     }
     assert_eq!(report.fit.as_ref().unwrap().adjusted, Some(1.));
 }
+
+#[test]
+fn hypothesis_against_r() {
+    use TestKind::*;
+    let mut engine = LocalEngine::new(Arc::new(|| {})).unwrap();
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ejemplos/contrastes.csv");
+    let EventKind::Imported(d) = run(&mut engine, 1, Command::Import { path: path.into() }) else {
+        panic!()
+    };
+    let reference = include_str!("../../../contract/hypotheses.tsv");
+    assert_eq!(reference.lines().count(), 43);
+    for (i, line) in reference.lines().enumerate() {
+        let fields: Vec<_> = line.split_whitespace().collect();
+        let kind: TestKind = serde_json::from_value(serde_json::json!(fields[0])).unwrap();
+        let tail = match fields[1] {
+            "less" => Tail::Less,
+            "greater" => Tail::Greater,
+            _ => Tail::Both,
+        };
+        let x = if matches!(kind, Binomial | Proportions | Fisher | ChiSquare | McNemar) {
+            "exito"
+        } else {
+            "antes"
+        };
+        let y = if kind.grouped() || kind.categorical() {
+            "grupo"
+        } else if kind == McNemar {
+            "control"
+        } else {
+            "despues"
+        };
+        let null = match kind {
+            OneT | Variance => 5.,
+            Binomial => 0.4,
+            VarianceRatio => 1.,
+            _ => 0.,
+        };
+        let test = Hypothesis {
+            kind,
+            x: x.into(),
+            y: y.into(),
+            tail,
+            null,
+            alpha: 0.05,
+        };
+        let request = Request {
+            version: VERSION,
+            revision: i as u64 + 1,
+            target: "a".into(),
+            nodes: vec![
+                Node {
+                    id: "s".into(),
+                    operation: Operation::Source {
+                        dataset: d.dataset.clone(),
+                    },
+                },
+                Node {
+                    id: "a".into(),
+                    operation: Operation::Test {
+                        input: "s".into(),
+                        test,
+                    },
+                },
+            ],
+        };
+        let result = run(
+            &mut engine,
+            i as u64 + 2,
+            Command::Evaluate(request.clone()),
+        );
+        let EventKind::Completed(c) = result else {
+            panic!("{line} {result:?}")
+        };
+        let Some(Step::Test { report, .. }) = c.steps.last() else {
+            panic!()
+        };
+        assert!(
+            (report.p - fields[2].parse::<f64>().unwrap()).abs() < 1e-10,
+            "{line} {report:?}"
+        );
+        if tail == Tail::Both {
+            let bounds = match kind {
+                Welch => Some([-6.77422895849755, -1.416247231978643]),
+                Pearson => Some([0.4661822384024422, 0.9407775227511725]),
+                VarianceRatio => Some([0.09211008814183357, 3.8483082977378005]),
+                Binomial => Some([0.2513454822703035, 0.807767558198712]),
+                _ => None,
+            };
+            if let Some(expected) = bounds {
+                for (v, w) in report.interval.unwrap().into_iter().zip(expected) {
+                    assert!((v - w).abs() < 1e-8, "{line} {v} {w}");
+                }
+            }
+            if kind == Welch {
+                let dir = tempfile::tempdir().unwrap();
+                let path = dir.path().join("welch.csv");
+                assert!(matches!(
+                    run(
+                        &mut engine,
+                        1000,
+                        Command::Export {
+                            request,
+                            path: path.clone()
+                        }
+                    ),
+                    EventKind::Saved
+                ));
+                let mut csv = csv::Reader::from_path(path).unwrap();
+                let p = csv
+                    .headers()
+                    .unwrap()
+                    .iter()
+                    .position(|v| v == "p")
+                    .unwrap();
+                assert_eq!(
+                    csv.records().next().unwrap().unwrap()[p]
+                        .parse::<f64>()
+                        .unwrap(),
+                    report.p
+                );
+            }
+        }
+    }
+}

@@ -99,7 +99,7 @@ pub fn impedimento(
     }
     if !matches!(
         spec.id,
-        "filter" | "sort" | "complete" | "distinct" | "select" | "assemble"
+        "hypothesis" | "filter" | "sort" | "complete" | "distinct" | "select" | "assemble"
     ) && entrada
         .as_ref()
         .is_some_and(|e| app.doc.numericas(e).is_empty())
@@ -180,6 +180,18 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
         .show(ui, |ui| {
             let mut alguna = false;
             if !estado.modelos || !estado.filtro.is_empty() {
+                if catalogo::coincide(&estado.filtro, "hypothesis") {
+                    let spec = catalogo::spec("hypothesis").unwrap();
+                    let (a, enfocada) =
+                        fila_panel(ui, spec, impedimento(app, spec, destino.as_ref()));
+                    if enfocada {
+                        estado.enfocada = Some(spec.id);
+                    }
+                    if a.is_some() {
+                        accion = a;
+                    }
+                    ui.separator();
+                }
                 for (id, nombre, ayuda) in [
                     (
                         "standardize",
@@ -219,9 +231,14 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
                         accion = Some(Accion::Anadir(id));
                     }
                 }
+                alguna |= catalogo::coincide(&estado.filtro, "hypothesis");
                 for cat in CATEGORIAS {
                     let ops: Vec<_> = catalogo::biblioteca()
-                        .filter(|s| s.category == cat && catalogo::coincide(&estado.filtro, s.id))
+                        .filter(|s| {
+                            s.id != "hypothesis"
+                                && s.category == cat
+                                && catalogo::coincide(&estado.filtro, s.id)
+                        })
                         .collect();
                     if ops.is_empty() {
                         continue;

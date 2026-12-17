@@ -10,6 +10,7 @@ use std::{
 };
 use vs_contract::*;
 
+mod hypotheses;
 const MAX_CELLS: usize = 20_000_000;
 const BLOCK: usize = 4096;
 
@@ -76,6 +77,7 @@ pub(super) struct Session {
     last_model: Option<(Vec<Node>, Table, Vec<Step>)>,
 }
 
+#[derive(Debug)]
 enum Failure {
     Cancelled,
     Diagnostic(Diagnostic),
@@ -185,6 +187,9 @@ impl Session {
                 Some(Step::Mean {
                     value, n, missing, ..
                 }) => Some((*n, *missing, vec![("media", *value)])),
+                Some(Step::Test { report, .. }) => {
+                    Some((report.n, report.missing, report.metrics()))
+                }
                 Some(Step::Pair {
                     value,
                     correlation,
@@ -265,7 +270,12 @@ impl Session {
                 .map_err(|_| error())?;
             let types = if matches!(
                 step,
-                Some(Step::Mean { .. } | Step::Pair { .. } | Step::Summary { .. })
+                Some(
+                    Step::Test { .. }
+                        | Step::Mean { .. }
+                        | Step::Pair { .. }
+                        | Step::Summary { .. }
+                )
             ) {
                 "-".into()
             } else {
@@ -509,6 +519,7 @@ impl Session {
                     expr: Expression::Fit { link: Some(_), .. },
                     ..
                 } | Operation::Join { .. }
+                    | Operation::Test { .. }
                     | Operation::Mean { .. }
                     | Operation::Summary { .. }
             )
@@ -555,6 +566,14 @@ impl Session {
                 } => {}
                 Operation::Mean { column, .. } | Operation::Summary { column, .. } => {
                     numeric(column)?
+                }
+                Operation::Test { test, .. } => {
+                    if !test.kind.categorical() {
+                        numeric(&test.x)?;
+                        if !test.kind.single() && !test.kind.grouped() {
+                            numeric(&test.y)?;
+                        }
+                    }
                 }
                 Operation::Pair { x, y, .. } => {
                     numeric(x)?;
@@ -670,6 +689,7 @@ impl Session {
                         width: table.columns.len(),
                     }
                 }
+                Operation::Test { test, .. } => hypotheses::run(&table, id, test, cancelled)?,
                 Operation::Pair {
                     x, y, correlation, ..
                 } => pair(&table, id, x, y, *correlation, cancelled)?,
@@ -948,7 +968,10 @@ impl Session {
             && (!(1..=200).contains(&limit)
                 || matches!(
                     plan.last().unwrap().operation,
-                    Operation::Pair { .. } | Operation::Mean { .. } | Operation::Summary { .. }
+                    Operation::Test { .. }
+                        | Operation::Pair { .. }
+                        | Operation::Mean { .. }
+                        | Operation::Summary { .. }
                 ))
         {
             return Err(diagnostic(
@@ -1158,6 +1181,14 @@ impl Session {
                             _ => {}
                         }
                         match op {
+                            Operation::Test { test, .. } => {
+                                if !columns.contains(test.x.as_str())
+                                    || (!test.kind.single() && !columns.contains(test.y.as_str()))
+                                {
+                                    return Err(error("UNKNOWN_COLUMN", "column"));
+                                }
+                                None
+                            }
                             Operation::Pair { x, y, .. } => {
                                 if !columns.contains(x.as_str()) || !columns.contains(y.as_str()) {
                                     return Err(error("UNKNOWN_COLUMN", "column"));
@@ -1277,7 +1308,8 @@ impl Session {
 fn parent(op: &Operation) -> Option<&str> {
     match op {
         Operation::Source { .. } => None,
-        Operation::Pair { input, .. }
+        Operation::Test { input, .. }
+        | Operation::Pair { input, .. }
         | Operation::Join { input, .. }
         | Operation::Rename { input, .. }
         | Operation::Shape { input, .. }

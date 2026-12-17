@@ -44,6 +44,12 @@ Open **ejemplos/regresion.tamiz** and click **Open Project**. Select the linear 
 
 For two filtered branches, match observations using a shared unique numeric key, such as a year. Check that each branch has one observation per year in the same units. Equal row counts alone do not establish a match.
 
+## Hypothesis tests in the development build
+
+Open **Hypothesis test** on the welcome screen or load [contrastes.tamiz](ejemplos/contrastes.tamiz). Compare two independent groups with Welch’s t-test, two measurements per person with a paired t-test, or binary outcomes with Fisher’s exact test. Select a node and choose **Explanation** to review its assumptions.
+
+The same node supports 17 tests for means, proportions, categorical variables, ranks, correlations and variances. Pick the direction and significance level before inspecting results. Intervals are two-sided. The p-values are unadjusted for multiple testing. [Worked example and method details in Spanish](docs/contrastes.md). The original 0.0.1 downloads predate this feature.
+
 ## Save or share
 
 **Ctrl+S** saves the imported data, connections, settings and layout in a `.tamiz` project. Results are recomputed when it opens. **The project contains the original imported data in plain text, including rows and columns you filtered out.** To share a subset, export the final table instead.

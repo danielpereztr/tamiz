@@ -2383,3 +2383,64 @@ fn excel_elegir_celdas() {
     captura(&mut h, "reabierto");
     assert_eq!(h.state().doc.dataset.as_ref().unwrap().filas, 53);
 }
+
+#[test]
+fn contraste_visual() {
+    let motor = vs_engine::LocalEngine::new(Arc::new(|| {})).unwrap();
+    let mut app = App::nueva(
+        Box::new(motor),
+        Opciones {
+            abrir_al_inicio: Some(
+                concat!(env!("CARGO_MANIFEST_DIR"), "/../../ejemplos/contrastes.csv").into(),
+            ),
+            ..Default::default()
+        },
+    );
+    app.sesion.agrupar = Duration::ZERO;
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1440., 960.))
+        .with_context_setup(tema::aplicar)
+        .build_ui_state(|ui, app: &mut App| app.mostrar(ui), app);
+    esperar(&mut h, "Usar estos datos");
+    h.get_by_label("Usar estos datos").click();
+    pasos(&mut h, 10);
+    anadir(&mut h, "Tabla de datos", "Contraste de hipótesis");
+    esperar(&mut h, "Se rechaza H₀");
+    elegir(&mut h, "t de una muestra", "t · Welch");
+    esperar(&mut h, "p = 0,0064");
+    captura(&mut h, "contraste");
+    h.get_by_label("<").click();
+    pasos(&mut h, 10);
+    let id = h.state().sel.clone().unwrap();
+    assert!(
+        matches!(h.state().estado(&id),EstadoPaso::Vigente(c::Step::Test{report,..}) if (report.p-0.003187605612670373).abs()<1e-10)
+    );
+}
+
+#[test]
+fn contrastes_proyecto() {
+    let motor = vs_engine::LocalEngine::new(Arc::new(|| {})).unwrap();
+    let mut app = App::nueva(Box::new(motor), Opciones::default());
+    app.sesion.agrupar = Duration::ZERO;
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1440., 960.))
+        .with_context_setup(tema::aplicar)
+        .build_ui_state(|ui, app: &mut App| app.mostrar(ui), app);
+    pasos(&mut h, 5);
+    h.get_by_label("Contraste de hipótesis").click();
+    esperar(&mut h, "Abrir proyecto");
+    h.get_by_label("Abrir proyecto").click();
+    esperar(&mut h, "p = 0,0064");
+    for (id, expected) in [
+        ("m2", 0.006375211225340746),
+        ("m3", 0.02509339902701363),
+        ("m4", 0.1025641025641025),
+    ] {
+        h.state_mut().seleccionar(Some(id.into()));
+        pasos(&mut h, 10);
+        assert!(
+            matches!(h.state().estado(id),EstadoPaso::Vigente(c::Step::Test{report,..}) if (report.p-expected).abs()<1e-10)
+        );
+        captura(&mut h, id);
+    }
+}

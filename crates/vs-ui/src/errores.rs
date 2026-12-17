@@ -59,6 +59,7 @@ pub fn traducir(diag: &Diagnostic, doc: &Documento) -> Mensaje {
     };
     let lugar = ubicacion(diag);
     let (titulo, detalle, accion) = match diag.code.as_str() {
+        "TEST_SETTINGS"|"TEST_GROUPS"|"TEST_UNDEFINED"|"TEST_BINARY"=>(crate::catalogo::nombre("hypothesis").into(),crate::contrastes::error(&diag.code).into(),None),
         "NO_VALID_VALUES" => {
             // Señalar el filtro más cercano aguas arriba, que suele ser la causa.
             let filtro = paso.and_then(|p| {

@@ -122,8 +122,14 @@ pub fn panel(app: &mut App, ui: &mut Ui, id: &'static str) {
         ui.add_space(8.0);
     }
 
+    let test = paso_contexto(app, id).and_then(|paso| match &app.doc.paso(&paso)?.op {
+        Operacion::Contraste(q) => Some(q.kind),
+        _ => None,
+    });
     // Ejemplo interactivo escrito a mano.
-    ejemplo(app, ui, id);
+    if test.is_none_or(|k| k == c::TestKind::OneT) {
+        ejemplo(app, ui, id);
+    }
     ui.add_space(8.0);
 
     // Ficha técnica breve.
@@ -154,12 +160,18 @@ pub fn panel(app: &mut App, ui: &mut Ui, id: &'static str) {
                 .inner_margin(8)
                 .show(ui, |ui| {
                     ui.set_width(ui.available_width());
-                    ui.add(
-                        egui::Label::new(tema::expresion(catalogo::campo(id, "formula"))).wrap(),
-                    );
+                    let formula = if let Some(k) = test {
+                        RichText::new(crate::contrastes::formula(k)).color(tema::ACENTO_OSCURO)
+                    } else {
+                        tema::expresion(catalogo::campo(id, "formula"))
+                    };
+                    ui.add(egui::Label::new(formula).wrap());
                 });
             ui.add_space(4.0);
             ui.label(tema::seccion(t("ficha.supuestos")));
+            if let Some(k) = test {
+                ui.label(crate::contrastes::help(k));
+            }
             ui.add(egui::Label::new(catalogo::campo(id, "supuestos")).wrap());
         });
 
@@ -343,6 +355,17 @@ fn linea(ui: &mut Ui, etiqueta: &str, valor: impl Into<String>) {
 fn sustitucion(app: &App, ui: &mut Ui, op: &Operacion, id: &str, step: &c::Step) {
     let f = app.formato;
     match (op, step) {
+        (Operacion::Contraste(q), c::Step::Test { report: r, .. }) => {
+            ui.strong(crate::contrastes::nombre(q.kind));
+            ui.label(format!(
+                "{} = {} · {} · α = {}",
+                r.symbol,
+                f.numero(r.statistic),
+                crate::contrastes::p(r.p),
+                f.numero(q.alpha)
+            ));
+            recuentos(ui, &f, r.n, r.missing);
+        }
         (
             Operacion::Resumir { columna, .. },
             c::Step::Mean {
