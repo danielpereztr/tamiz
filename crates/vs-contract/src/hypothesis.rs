@@ -79,7 +79,16 @@ pub struct Contingency {
     pub counts: Vec<Vec<f64>>,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum GroupPlot {
+    Points(Vec<f64>),
+    Counts(Vec<u64>),
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum TestPlot {
+    Groups {
+        range: [f64; 2],
+        distributions: Vec<GroupPlot>,
+    },
     Histogram {
         lo: f64,
         hi: f64,

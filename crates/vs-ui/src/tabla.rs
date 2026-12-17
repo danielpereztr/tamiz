@@ -73,7 +73,7 @@ fn contenido(app: &mut App, ui: &mut Ui) {
             }
         });
         if !app.ver_datos_del_nodo {
-            crate::contrastes::grafico(ui, q, &report);
+            crate::contrastes::grafico(ui, id, q, &report);
             return;
         }
     }

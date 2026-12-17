@@ -92,12 +92,16 @@ fn extent(v: &[f64]) -> [f64; 2] {
 fn histogram(x: &[f64]) -> TestPlot {
     let [lo, hi] = extent(x);
     let count = (x.len() as f64).sqrt().ceil().clamp(3., 32.) as usize;
+    let bins = counts(x, lo, hi, count);
+    TestPlot::Histogram { lo, hi, bins }
+}
+fn counts(x: &[f64], lo: f64, hi: f64, count: usize) -> Vec<u64> {
     let mut bins = vec![0; count];
     for v in x {
         let idx = ((v - lo) / (hi - lo) * count as f64) as usize;
         bins[idx.min(count - 1)] += 1;
     }
-    TestPlot::Histogram { lo, hi, bins }
+    bins
 }
 pub(super) fn run(t: &Table, id: &str, q: &Hypothesis, cancel: &AtomicBool) -> Result<Step> {
     let err = |code: &str| diagnostic(code, Some(id), Some("test"), json!({}));
@@ -531,6 +535,25 @@ pub(super) fn run(t: &Table, id: &str, q: &Hypothesis, cancel: &AtomicBool) -> R
         }
     };
     check(cancel)?;
+    if matches!(k, Student | Welch | Anova | MannWhitney | KruskalWallis) {
+        use vs_contract::GroupPlot;
+        let range = extent(&x);
+        let dots = x.len() <= 128;
+        let distributions = samples
+            .into_iter()
+            .map(|sample| {
+                if dots {
+                    GroupPlot::Points(sample)
+                } else {
+                    GroupPlot::Counts(counts(&sample, range[0], range[1], 24))
+                }
+            })
+            .collect();
+        r.plot = Some(TestPlot::Groups {
+            range,
+            distributions,
+        });
+    }
     r.symbol = symbol.into();
     r.statistic = stat;
     r.p = p.clamp(0., 1.);
@@ -570,6 +593,37 @@ mod tests {
             unreachable!()
         };
         Ok(report)
+    }
+    #[test]
+    fn group_plot_preserves_counts() {
+        use vs_contract::GroupPlot;
+        for n in [128, 129] {
+            let mut x: Vec<_> = (0..n).map(|i| i as f64).collect();
+            x.push(f64::NAN);
+            let y: Vec<_> = (0..=n).map(|i| (i % 2) as f64).collect();
+            let r = evaluate(Student, &x, &y, 0.).unwrap();
+            let Some(TestPlot::Groups {
+                range,
+                distributions,
+            }) = r.plot
+            else {
+                panic!()
+            };
+            assert_eq!(range, [0., (n - 1) as f64]);
+            assert_eq!(distributions.len(), 2);
+            for (g, d) in r.groups.iter().zip(distributions) {
+                match d {
+                    GroupPlot::Points(v) => {
+                        assert_eq!(n, 128);
+                        assert_eq!(v.len(), g.1)
+                    }
+                    GroupPlot::Counts(b) => {
+                        assert_eq!(n, 129);
+                        assert_eq!(b.iter().sum::<u64>(), g.1 as u64)
+                    }
+                }
+            }
+        }
     }
     #[test]
     fn boundaries() {

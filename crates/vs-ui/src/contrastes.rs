@@ -9,6 +9,7 @@ fn lang(es: &'static str, en: &'static str) -> &'static str {
     if ingles() { en } else { es }
 }
 mod campana;
+mod grupos;
 pub fn color(k: TestKind) -> egui::Color32 {
     match k {
         OneT | PairedT | Welch | Student | Anova => tema::ACENTO_HOVER,
@@ -773,7 +774,7 @@ fn conclusion(k: TestKind, significant: bool) -> &'static str {
     }
 }
 
-pub fn grafico(ui: &mut Ui, q: &Hypothesis, r: &vs_contract::TestReport) {
+pub fn grafico(ui: &mut Ui, id: &str, q: &Hypothesis, r: &vs_contract::TestReport) {
     let f = crate::formato::Formato {
         decimales: 3,
         ..Default::default()
@@ -804,18 +805,72 @@ pub fn grafico(ui: &mut Ui, q: &Hypothesis, r: &vs_contract::TestReport) {
                     tema::TEXTO
                 }),
             );
-            let height = (ui.available_height() - 42.).clamp(94., 190.);
-            if let Some(curve) = campana::Curve::new(q, r) {
-                if width >= 660. {
-                    ui.columns(2, |cols| {
-                        curve.draw(&mut cols[0], q, height, f);
-                        datos(&mut cols[1], q, r, height, f);
-                    });
-                    return;
+            let height = (ui.available_height() - 42.).clamp(108., 190.);
+            let curve = campana::Curve::new(q, r);
+            let effect = matches!(k, Student | Welch | OneT | PairedT)
+                .then(|| r.estimate.zip(r.interval))
+                .flatten();
+            let Some(curve) = curve else {
+                datos(ui, q, r, height, f);
+                return;
+            };
+            let cols = if width >= 1020. && effect.is_some() {
+                3
+            } else if width >= 560. {
+                2
+            } else {
+                1
+            };
+            let key = ui.scope_id().with(("test-view", id, q.kind as u8));
+            let mut view = ui.data(|d| d.get_temp::<u8>(key)).unwrap_or(0);
+            ui.columns(cols, |cells| {
+                if cols > 1 {
+                    datos(&mut cells[0], q, r, height, f);
                 }
-                curve.draw(ui, q, height, f);
-            }
-            datos(ui, q, r, height, f);
+                if cols == 3
+                    && let Some(e) = effect
+                {
+                    grupos::effect(&mut cells[1], q, r, e, height, f);
+                }
+                let panel = &mut cells[cols - 1];
+                let switch = cols == 1 || (cols == 2 && effect.is_some());
+                if switch {
+                    panel.horizontal_wrapped(|ui| {
+                        ui.selectable_value(&mut view, 0, lang("Valor p", "P-value"));
+                        if effect.is_some() {
+                            ui.selectable_value(&mut view, 1, lang("Efecto", "Effect"));
+                        }
+                        if cols == 1 {
+                            ui.selectable_value(
+                                &mut view,
+                                2,
+                                lang("Observaciones", "Observations"),
+                            );
+                        }
+                    });
+                    panel.data_mut(|d| d.insert_temp(key, view));
+                    if view == 1
+                        && let Some(e) = effect
+                    {
+                        grupos::effect(panel, q, r, e, (height - 28.).max(106.), f);
+                        return;
+                    }
+                    if view == 2 && cols == 1 {
+                        datos(panel, q, r, height - 28., f);
+                        return;
+                    }
+                }
+                curve.draw(
+                    panel,
+                    q,
+                    if switch {
+                        (height - 44.).max(90.)
+                    } else {
+                        height
+                    },
+                    f,
+                );
+            });
         });
 }
 fn datos(
@@ -832,6 +887,10 @@ fn datos(
     let blue = tema::ACENTO;
     let teal = egui::Color32::from_rgb(0, 122, 125);
     match &r.plot {
+        Some(TestPlot::Groups {
+            range,
+            distributions,
+        }) => grupos::draw(ui, q, r, *range, distributions, height, f),
         Some(TestPlot::Histogram { lo, hi, bins }) => {
             let name = if k == PairedT {
                 format!("{} − {}", q.x, q.y)

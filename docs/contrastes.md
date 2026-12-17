@@ -4,6 +4,14 @@ Abre **Contraste de hipótesis** en la pantalla inicial y pulsa **Abrir proyecto
 
 ![Tres contrastes sobre la misma tabla. Welch compara las medias de A y B.](screenshots/contrastes.png)
 
+## Comparar grupos
+
+En Student, Welch, ANOVA, Mann–Whitney y Kruskal–Wallis, todas las filas comparten la escala horizontal. La marca negra indica la media en las tres primeras pruebas y la mediana en las dos últimas. La mediana es un resumen descriptivo. Las pruebas de rangos no contrastan en general la igualdad de medianas.
+
+Con hasta 128 observaciones válidas en total, cada punto representa un dato. Los puntos cercanos se apilan y pueden superponerse si se agota el espacio. Pasa el ratón por un punto para ver su valor y cuántas veces se repite en su grupo. Con más observaciones, cada grupo tiene un histograma de 24 intervalos comunes. La altura representa la proporción dentro del grupo y todas las filas comparten la misma escala de frecuencias.
+
+En las pruebas t, **Efecto** muestra la estimación y su intervalo de confianza bilateral en morado. La referencia de H₀ aparece en naranja. Con una alternativa unilateral, usa el valor p de esa dirección para decidir. En ventanas amplias puedes ver el efecto y la campana a la vez.
+
 ## Cómo leer la campana
 
 En las pruebas t, la curva muestra qué valores del estadístico esperarías si H₀ fuera cierta. El punto negro marca el valor observado. El área azul representa el valor p. En una prueba bilateral se suman las dos colas. Las líneas naranjas marcan los límites de rechazo para el α elegido.

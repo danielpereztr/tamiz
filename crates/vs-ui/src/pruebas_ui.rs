@@ -2473,6 +2473,20 @@ fn contrastes_proyecto() {
         assert!(
             matches!(h.state().estado(id),EstadoPaso::Vigente(c::Step::Test{report,..}) if (report.p-expected).abs()<1e-10)
         );
+        if id == "m2" && std::env::var_os("VS_UI_CAPTURAS").is_some() {
+            for (w, ht) in [(1920., 1080.), (1280., 800.), (1440., 960.)] {
+                h.set_size(egui::vec2(w, ht));
+                pasos(&mut h, 6);
+                captura(&mut h, &format!("welch-{w}"));
+                if w == 1280. {
+                    h.get_by_label("Efecto").click();
+                    pasos(&mut h, 5);
+                    captura(&mut h, "welch-efecto");
+                    h.get_by_label("Valor p").click();
+                    pasos(&mut h, 4);
+                }
+            }
+        }
         captura(&mut h, id);
     }
     let mut total = 0;
