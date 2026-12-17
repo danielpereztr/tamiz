@@ -85,6 +85,20 @@ fn exact(
     }
     Ok(p)
 }
+fn extent(v: &[f64]) -> [f64; 2] {
+    v.iter()
+        .fold([v[0], v[0]], |[a, b], &n| [a.min(n), b.max(n)])
+}
+fn histogram(x: &[f64]) -> TestPlot {
+    let [lo, hi] = extent(x);
+    let count = (x.len() as f64).sqrt().ceil().clamp(3., 32.) as usize;
+    let mut bins = vec![0; count];
+    for v in x {
+        let idx = ((v - lo) / (hi - lo) * count as f64) as usize;
+        bins[idx.min(count - 1)] += 1;
+    }
+    TestPlot::Histogram { lo, hi, bins }
+}
 pub(super) fn run(t: &Table, id: &str, q: &Hypothesis, cancel: &AtomicBool) -> Result<Step> {
     let err = |code: &str| diagnostic(code, Some(id), Some("test"), json!({}));
     let invalid = || err("TEST_UNDEFINED");
@@ -121,6 +135,7 @@ pub(super) fn run(t: &Table, id: &str, q: &Hypothesis, cancel: &AtomicBool) -> R
     }
     let n = x.len() as f64;
     let mut r = TestReport {
+        plot: None,
         n: x.len() as u64,
         missing: (t.count() - x.len()) as u64,
         p: 0.,
@@ -185,6 +200,9 @@ pub(super) fn run(t: &Table, id: &str, q: &Hypothesis, cancel: &AtomicBool) -> R
                 for (v, w) in x.iter_mut().zip(&y) {
                     *v -= w
                 }
+            }
+            if k.single() || k == PairedT {
+                r.plot = Some(histogram(&x));
             }
             let first = if k.grouped() { &samples[0] } else { &x };
             let n1 = first.len() as f64;
@@ -333,6 +351,18 @@ pub(super) fn run(t: &Table, id: &str, q: &Hypothesis, cancel: &AtomicBool) -> R
                 x = ranks(&x).0;
                 y = ranks(&y).0
             }
+            // Bound the preview, but always compute the coefficient from all pairs.
+            let step = x.len().div_ceil(512);
+            r.plot = Some(TestPlot::Scatter {
+                x: extent(&x),
+                y: extent(&y),
+                points: x
+                    .iter()
+                    .zip(&y)
+                    .step_by(step)
+                    .map(|(&a, &b)| [a, b])
+                    .collect(),
+            });
             let (mx, sx) = moments(&x);
             let (my, sy) = moments(&y);
             if sx <= 0. || sy <= 0. {
@@ -407,6 +437,10 @@ pub(super) fn run(t: &Table, id: &str, q: &Hypothesis, cancel: &AtomicBool) -> R
                 }
                 let z = (a - b).powi(2) / (a + b);
                 r.df.push(1.);
+                r.plot = Some(TestPlot::Changes {
+                    up: b as u64,
+                    down: a as u64,
+                });
                 r.sparse = a + b < 25.;
                 r.estimate = Some((a - b) / n);
                 ("χ²", z, ChiSquared::new(1.).unwrap().sf(z))

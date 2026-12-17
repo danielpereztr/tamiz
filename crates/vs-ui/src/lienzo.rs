@@ -49,12 +49,48 @@ fn base(op: &Operacion) -> f32 {
         ALTO_RESULTADO
     }
 }
+const VISIBLES: usize = 8;
+fn plegable(paso: &crate::documento::Paso) -> Option<usize> {
+    if let Operacion::Tabla {
+        modo: c::Shape::Select | c::Shape::Assemble,
+        columnas,
+    } = &paso.op
+        && columnas.len() > VISIBLES
+    {
+        Some(columnas.len())
+    } else {
+        None
+    }
+}
+// Keep connections to folded variables anchored on the expansion row.
+fn indice_salida(paso: &crate::documento::Paso, nombre: &str) -> Option<usize> {
+    if let Some(i) = salidas(paso).position(|v| paso.nombre(v) == nombre) {
+        return Some(i);
+    }
+    if !paso.expandido
+        && let Operacion::Tabla { columnas, .. } = &paso.op
+        && columnas
+            .iter()
+            .skip(VISIBLES)
+            .any(|v| paso.nombre(v) == nombre)
+    {
+        return Some(VISIBLES + usize::from(montaje(&paso.op)));
+    }
+    None
+}
 fn salidas(paso: &crate::documento::Paso) -> impl Iterator<Item = &String> {
     let (cols, calculo) = match &paso.op {
         Operacion::Tabla {
             modo: c::Shape::Select | c::Shape::Assemble,
             columnas,
-        } => (&columnas[..columnas.len().min(8)], None),
+        } => (
+            if paso.expandido {
+                columnas.as_slice()
+            } else {
+                &columnas[..columnas.len().min(VISIBLES)]
+            },
+            None,
+        ),
         Operacion::Calcular {
             nombre, operador, ..
         } => {
@@ -112,7 +148,12 @@ fn montaje(op: &Operacion) -> bool {
 }
 pub fn alto(paso: &crate::documento::Paso) -> f32 {
     let op = &paso.op;
-    base(op) + FILA * (salidas(paso).count() + entradas(op).len() + usize::from(montaje(op))) as f32
+    base(op)
+        + FILA
+            * (salidas(paso).count()
+                + entradas(op).len()
+                + usize::from(montaje(op))
+                + usize::from(plegable(paso).is_some())) as f32
 }
 // egui consume la carga incluso si el tipo solicitado no coincide.
 fn soltado<T: Send + Sync + 'static>(zona: &egui::Response) -> Option<std::sync::Arc<T>> {
@@ -207,16 +248,9 @@ fn asignar(app: &mut App, id: String, indice: usize, col: String) {
 }
 
 pub fn panel(app: &mut App, ui: &mut Ui) {
-    egui::Frame::new()
-        .fill(tema::PANEL)
-        .inner_margin(egui::Margin {
-            left: 16,
-            right: 12,
-            top: 10,
-            bottom: 10,
-        })
-        .stroke(Stroke::new(1.0, tema::SEPARADOR))
-        .show(ui, |ui| cabecera(app, ui));
+    if ui.ctx().content_rect().width() < 760. {
+        ui.horizontal(|ui| cabecera(app, ui));
+    }
     match app.modo {
         ModoLienzo::Lienzo => lienzo(app, ui),
         ModoLienzo::Lista => lista(app, ui),
@@ -242,47 +276,45 @@ pub fn anadir_operacion(app: &mut App) {
     }
 }
 
-fn cabecera(app: &mut App, ui: &mut Ui) {
-    ui.horizontal(|ui| {
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let estrecho = ui.available_width() < 420.0;
-            if estrecho {
-                // Solo icono: el nombre accesible conserva el texto.
-                if iconos::boton_icono(ui, Icono::Mas, t("lienzo.anadir_operacion")).clicked() {
-                    anadir_operacion(app);
-                }
-            } else if iconos::boton_primario(ui, Icono::Mas, t("lienzo.anadir_operacion"), true)
-                .on_hover_text(t("lienzo.anadir_operacion.ayuda"))
-                .clicked()
-            {
+pub fn cabecera(app: &mut App, ui: &mut Ui) {
+    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        let estrecho = ui.available_width() < 420.0;
+        if estrecho {
+            // Solo icono: el nombre accesible conserva el texto.
+            if iconos::boton_icono(ui, Icono::Mas, t("lienzo.anadir_operacion")).clicked() {
                 anadir_operacion(app);
             }
-            ui.add_space(4.0);
-            if app.modo == ModoLienzo::Lienzo {
-                let r = if estrecho {
-                    iconos::boton_icono(ui, Icono::Encuadrar, t("lienzo.ver_todo"))
-                } else {
-                    iconos::boton_con(ui, Icono::Encuadrar, t("lienzo.ver_todo"), true, false)
-                };
-                if r.on_hover_text(t("lienzo.encuadrar")).clicked() {
-                    app.encuadrar = true;
-                    app.zoom_manual = false;
-                }
-            }
-            let lista = app.modo == ModoLienzo::Lista;
-            let (icono, clave) = if lista {
-                (Icono::Lienzo, "lienzo.modo.lienzo")
+        } else if iconos::boton_primario(ui, Icono::Mas, t("lienzo.anadir_operacion"), true)
+            .on_hover_text(t("lienzo.anadir_operacion.ayuda"))
+            .clicked()
+        {
+            anadir_operacion(app);
+        }
+        ui.add_space(4.0);
+        if app.modo == ModoLienzo::Lienzo {
+            let r = if estrecho {
+                iconos::boton_icono(ui, Icono::Encuadrar, t("lienzo.ver_todo"))
             } else {
-                (Icono::Lista, "lienzo.modo.lista")
+                iconos::boton_con(ui, Icono::Encuadrar, t("lienzo.ver_todo"), true, false)
             };
-            if iconos::boton_icono(ui, icono, t(clave)).clicked() {
-                app.modo = if lista {
-                    ModoLienzo::Lienzo
-                } else {
-                    ModoLienzo::Lista
-                };
+            if r.on_hover_text(t("lienzo.encuadrar")).clicked() {
+                app.encuadrar = true;
+                app.zoom_manual = false;
             }
-        });
+        }
+        let lista = app.modo == ModoLienzo::Lista;
+        let (icono, clave) = if lista {
+            (Icono::Lienzo, "lienzo.modo.lienzo")
+        } else {
+            (Icono::Lista, "lienzo.modo.lista")
+        };
+        if iconos::boton_icono(ui, icono, t(clave)).clicked() {
+            app.modo = if lista {
+                ModoLienzo::Lienzo
+            } else {
+                ModoLienzo::Lista
+            };
+        }
     });
 }
 
@@ -398,9 +430,7 @@ let origen = ruta.iter().rev().find_map(|pid| {
                                     pos2(x + Disposicion::ANCHO, y + base(op) / 2.),
                                 ));
                             }
-                            let j = salidas(app.doc.paso(pid)?).position(|v| {
-                                app.doc.paso(pid).is_some_and(|p| p.nombre(v) == col)
-                            })?;
+                            let j=indice_salida(app.doc.paso(pid)?,col)?;
                             Some((
                                 pid,
                                 pos2(
@@ -485,8 +515,7 @@ let origen = ruta.iter().rev().find_map(|pid| {
                         (pe, a, nombre)
                     };
                     let desde = pos2(a[0] + Disposicion::ANCHO, a[1] + base(&pe.op) / 2.);
-                    let inicio = salidas(pe)
-                        .position(|v| pe.nombre(v) == nombre)
+                    let inicio = indice_salida(pe,nombre)
                         .map_or(desde, |j| {
                             pos2(
                                 desde.x,
@@ -871,6 +900,14 @@ let origen = ruta.iter().rev().find_map(|pid| {
             "Conecta variables de la misma rama y anteriores al paso de destino.",
         )),
         Some(AccionLienzo::Seleccionar(id)) => app.seleccionar(Some(id)),
+        Some(AccionLienzo::Expandir(id)) => {
+            if let Some(paso) = app.doc.paso_mut(&id) {
+                paso.expandido = !paso.expandido;
+            }
+            if !app.zoom_manual {
+                app.encuadrar = true;
+            }
+        }
         Some(AccionLienzo::Mover(id, delta)) => {
             if let Some(p) = app.disp.posiciones.get_mut(&id) {
                 p[0] += delta.x;
@@ -898,6 +935,7 @@ let origen = ruta.iter().rev().find_map(|pid| {
 }
 
 enum AccionLienzo {
+    Expandir(String),
     Montar(String, String, String),
     ConSalida(String, String),
     Incluir(String, String),
@@ -1512,6 +1550,44 @@ fn tarjeta(app: &App, ui: &mut Ui, id: &str, seleccionada: bool) -> Option<Accio
                 crate::textos::tr("Conectar variable aquí"),
             )
         });
+    }
+    if let Some(n) = plegable(paso) {
+        let zona = Rect::from_center_size(
+            pos2(rect.center().x, rect.bottom() - FILA / 2.),
+            vec2(rect.width() - 18., FILA - 4.),
+        );
+        let boton = ui
+            .interact(zona, Id::unique(("expandir", id)), Sense::click())
+            .on_hover_cursor(egui::CursorIcon::PointingHand);
+        let label = match (paso.expandido, crate::textos::ingles()) {
+            (true, true) => "Show fewer".to_owned(),
+            (true, false) => "Mostrar menos".to_owned(),
+            (false, true) => format!("Show all {n} variables"),
+            (false, false) => format!("Ver las {n} variables"),
+        };
+        boton.widget_info(|| WidgetInfo::labeled(Role::Button, true, &label));
+        if boton.hovered() {
+            painter.rect_filled(zona, 4., tema::tinte(color_cat));
+        }
+        texto_recortado(
+            painter,
+            pos2(x + 16., zona.center().y),
+            &label,
+            13.,
+            color_cat,
+            rect.width() - 44.,
+        );
+        let c = pos2(zona.right() - 12., zona.center().y);
+        let dy = if paso.expandido { -3. } else { 3. };
+        for dx in [-5., 5.] {
+            painter.line_segment(
+                [c + vec2(dx, -dy / 2.), c + vec2(0., dy / 2.)],
+                (1.5, color_cat),
+            );
+        }
+        if boton.clicked() {
+            accion = Some(AccionLienzo::Expandir(id.into()));
+        }
     }
     // Puerto de entrada.
     if !montaje(&paso.op) && paso.entrada.is_some() && entradas.is_empty() {

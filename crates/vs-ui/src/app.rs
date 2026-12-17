@@ -102,7 +102,7 @@ pub struct App {
     editando: Option<Id>,
     /// Textos de campos numéricos mientras se escriben.
     copia_nodo: Option<(String, crate::documento::Paso)>,
-    pub ver_predicciones: bool,
+    pub ver_datos_del_nodo: bool,
     pub renombrar: Option<(String, String, String)>,
     pub borradores: HashMap<String, String>,
     /// Pedir foco al primer control del inspector.
@@ -177,7 +177,7 @@ impl App {
             ayuda: false,
             editando: None,
             copia_nodo: None,
-            ver_predicciones: false,
+            ver_datos_del_nodo: false,
             renombrar: None,
             borradores: HashMap::new(),
             enfocar_inspector: false,
@@ -288,7 +288,7 @@ impl App {
 
     pub fn seleccionar(&mut self, id: Option<PasoId>) {
         if self.sel != id {
-            self.ver_predicciones = false;
+            self.ver_datos_del_nodo = false;
             self.grafico = Default::default();
             self.sel = id;
             self.pagina = 0;
@@ -336,6 +336,14 @@ impl App {
 
     /// Añade el paso de la operación `id` del catálogo y lo selecciona.
     pub fn crear_paso(&mut self, destino: &Destino, id: &str) {
+        self.crear_configurado(destino, id, None);
+    }
+    pub fn crear_configurado(
+        &mut self,
+        destino: &Destino,
+        id: &str,
+        contraste: Option<vs_contract::TestKind>,
+    ) {
         let mut nuevo = None;
         if let Some((_, operador, _)) = catalogo::MODELOS.iter().find(|m| m.0 == id) {
             let referencia = match destino {
@@ -351,9 +359,14 @@ impl App {
         } else {
             match destino {
                 Destino::Despues(desde) => {
-                    let Some(op) = self.doc.operacion_sugerida(desde, id) else {
+                    let Some(mut op) = self.doc.operacion_sugerida(desde, id) else {
                         return;
                     };
+                    if let (Some(k), Operacion::Contraste(q)) = (contraste, &mut op) {
+                        let previo = q.kind;
+                        q.kind = k;
+                        crate::contrastes::configurar(&self.doc, desde, q, previo);
+                    }
                     self.editar(|d| {
                         nuevo = d.agregar(desde, op).ok();
                         d.solo_calculo(nuevo.as_ref())
@@ -1435,6 +1448,9 @@ impl App {
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 self.menu_mas(ui, estrecho);
+                if !estrecho {
+                    lienzo::cabecera(self, ui);
+                }
             });
         });
     }

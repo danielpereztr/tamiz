@@ -130,14 +130,18 @@ fn anadir(h: &mut Harness<'_, App>, desde: &str, operacion: &str) {
 }
 
 fn escribir_numero(h: &mut Harness<'_, App>, etiqueta: &str, valor: &str) {
+    editar_numero(h, etiqueta, valor);
+    h.key_press(Key::Tab);
+    pasos(h, 4);
+}
+
+fn editar_numero(h: &mut Harness<'_, App>, etiqueta: &str, valor: &str) {
     let campo = h.get_by_role_and_label(egui::accesskit::Role::TextInput, etiqueta);
     campo.click();
     h.run_steps(2);
     h.key_press_modifiers(Modifiers::COMMAND, Key::A);
     h.get_by_role_and_label(egui::accesskit::Role::TextInput, etiqueta)
         .type_text(valor);
-    pasos(h, 4);
-    h.key_press(Key::Tab);
     pasos(h, 4);
 }
 
@@ -1546,10 +1550,10 @@ fn regresion_con_predictoras_y_tabla() {
     captura(&mut h, "nodo");
     h.get_by_label("Datos y predicciones").click();
     pasos(&mut h, 6);
-    assert!(h.state().ver_predicciones);
+    assert!(h.state().ver_datos_del_nodo);
     h.get_by_label("Coeficientes").click();
     pasos(&mut h, 6);
-    assert!(!h.state().ver_predicciones);
+    assert!(!h.state().ver_datos_del_nodo);
     h.get_by_label("Resumen de regresión").click();
     pasos(&mut h, 6);
     captura(&mut h, "resumen");
@@ -2406,6 +2410,32 @@ fn contraste_visual() {
     pasos(&mut h, 10);
     anadir(&mut h, "Tabla de datos", "Contraste de hipótesis");
     esperar(&mut h, "Se rechaza H₀");
+    for (text, expected) in [("-2,75", -2.75), ("3.125", 3.125)] {
+        escribir_numero(&mut h, "Valor de H₀", text);
+        let app = h.state();
+        assert!(
+            matches!(&app.doc.paso(app.sel.as_ref().unwrap()).unwrap().op,crate::documento::Operacion::Contraste(q) if q.null==expected)
+        );
+    }
+    for (text, key, expected) in [
+        ("-", Some(Key::Escape), 3.125),
+        ("-1,5", Some(Key::Enter), -1.5),
+        ("2", None, 2.0),
+    ] {
+        editar_numero(&mut h, "Valor de H₀", text);
+        if let Some(key) = key {
+            h.key_press(key);
+        } else {
+            h.get_by_label("Aplicar").click();
+        }
+        pasos(&mut h, 6);
+        let app = h.state();
+        assert!(app.borradores.is_empty());
+        assert!(
+            matches!(&app.doc.paso(app.sel.as_ref().unwrap()).unwrap().op,
+            crate::documento::Operacion::Contraste(q) if q.null == expected)
+        );
+    }
     elegir(&mut h, "t de una muestra", "t · Welch");
     esperar(&mut h, "p = 0,0064");
     assert!(h.query_by_label("Pregunta").is_none());
@@ -2445,4 +2475,112 @@ fn contrastes_proyecto() {
         );
         captura(&mut h, id);
     }
+    let mut total = 0;
+    for (_, methods) in crate::contrastes::grupos() {
+        for &kind in methods {
+            use c::TestKind::*;
+            let x = if matches!(kind, Binomial | Proportions | Fisher | ChiSquare | McNemar) {
+                "exito"
+            } else {
+                "antes"
+            };
+            let y = if kind.grouped() || kind.categorical() {
+                "grupo"
+            } else if kind == McNemar {
+                "control"
+            } else {
+                "despues"
+            };
+            h.state_mut().editar(|doc| {
+                doc.paso_mut("m4").unwrap().op =
+                    crate::documento::Operacion::Contraste(c::Hypothesis {
+                        kind,
+                        x: x.into(),
+                        y: y.into(),
+                        tail: c::Tail::Both,
+                        null: kind.reference().unwrap_or_default(),
+                        alpha: 0.05,
+                    });
+            });
+            esperar(&mut h, "Datos de entrada");
+            assert!(
+                matches!(
+                    h.state().estado("m4"),
+                    EstadoPaso::Vigente(c::Step::Test { .. })
+                ),
+                "{kind:?}"
+            );
+            if matches!(kind, Spearman | ChiSquare | Wilcoxon | McNemar) {
+                captura(&mut h, &format!("{kind:?}"));
+            }
+            total += 1;
+        }
+    }
+    assert_eq!(total, 17);
+}
+
+#[test]
+fn expandir_variables_y_contrastes() {
+    let dir = tempfile::tempdir().unwrap();
+    let archivo = dir.path().join("datos.csv");
+    let cols = (1..=13)
+        .map(|i| format!("var{i}"))
+        .collect::<Vec<_>>()
+        .join(",");
+    let rows = (1..=40)
+        .map(|j| {
+            (1..=13)
+                .map(|i| (i * j).to_string())
+                .collect::<Vec<_>>()
+                .join(",")
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    std::fs::write(&archivo, format!("{cols}\n{rows}\n")).unwrap();
+    let motor = vs_engine::LocalEngine::new(Arc::new(|| {})).unwrap();
+    let mut app = App::nueva(
+        Box::new(motor),
+        Opciones {
+            abrir_al_inicio: Some(archivo),
+            ..Default::default()
+        },
+    );
+    app.sesion.agrupar = Duration::ZERO;
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1440., 960.))
+        .with_context_setup(tema::aplicar)
+        .build_ui_state(|ui, app: &mut App| app.mostrar(ui), app);
+    esperar(&mut h, "Usar estos datos");
+    esperar(&mut h, "13 · 26 · 39 · 52 · 65");
+
+    h.get_by_label("Usar estos datos").click();
+    pasos(&mut h, 8);
+    anadir(&mut h, "Tabla de datos", "Elegir variables");
+    pasos(&mut h, 6);
+    clic_lienzo(&mut h, "Ver las 13 variables");
+    pasos(&mut h, 6);
+    h.get_by_label("Conectar var13");
+    captura(&mut h, "expandido");
+    clic_lienzo(&mut h, "Mostrar menos");
+    pasos(&mut h, 5);
+    assert!(h.query_by_label("Conectar var13").is_none());
+    h.get_by_label("Contrastes").click();
+    pasos(&mut h, 6);
+    captura(&mut h, "pestana");
+    h.get_by_role_and_label(egui::accesskit::Role::Button, "t de una muestra")
+        .click();
+    esperar(&mut h, "Valor de H₀");
+    captura(&mut h, "una-muestra");
+    clic_lienzo(&mut h, "Ver las 13 variables");
+    pasos(&mut h, 8);
+    let tr = h.state().transformacion_lienzo;
+    let inicio = tr * h.get_by_label("Conectar var13").rect().center();
+    let fin = tr * h.get_by_label("X · var1").rect().center();
+    arrastrar(&mut h, inicio, fin);
+    pasos(&mut h, 8);
+    h.get_by_label("X · var13");
+    captura(&mut h, "conectada13");
+    clic_lienzo(&mut h, "Mostrar menos");
+    pasos(&mut h, 5);
+    h.get_by_label("X · var13");
 }

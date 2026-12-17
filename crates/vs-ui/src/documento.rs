@@ -319,6 +319,8 @@ impl Operacion {
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Paso {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub expandido: bool,
     pub id: PasoId,
     pub entrada: Option<PasoId>,
     pub op: Operacion,
@@ -441,6 +443,7 @@ impl Documento {
         self.pasos.insert(
             0,
             Paso {
+                expandido: false,
                 y: vec![],
                 alias: BTreeMap::new(),
                 enlaces: BTreeMap::new(),
@@ -457,6 +460,7 @@ impl Documento {
     pub fn modelo_vacio(&mut self, operador: c::Arithmetic) -> PasoId {
         let id = self.nuevo_id(TipoPaso::Calcular);
         self.pasos.push(Paso {
+            expandido: false,
             id: id.clone(),
             entrada: None,
             y: vec![],
@@ -491,6 +495,7 @@ impl Documento {
         self.pasos.insert(
             posicion,
             Paso {
+                expandido: false,
                 y: vec![],
                 alias: BTreeMap::new(),
                 enlaces: BTreeMap::new(),

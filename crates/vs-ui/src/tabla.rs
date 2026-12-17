@@ -37,6 +37,47 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
 }
 
 fn contenido(app: &mut App, ui: &mut Ui) {
+    if let Some(id) = app.sel.as_deref()
+        && let Some(Operacion::Contraste(q)) = app.doc.paso(id).map(|p| &p.op)
+        && let EstadoPaso::Vigente(c::Step::Test { report, .. }) = app.estado(id)
+    {
+        let en = crate::textos::ingles();
+        ui.horizontal_wrapped(|ui| {
+            ui.selectable_value(
+                &mut app.ver_datos_del_nodo,
+                false,
+                if en { "Result" } else { "Resultado" },
+            );
+            ui.selectable_value(
+                &mut app.ver_datos_del_nodo,
+                true,
+                if en { "Input data" } else { "Datos de entrada" },
+            );
+            ui.separator();
+            ui.strong(crate::contrastes::nombre(q.kind));
+            if !app.ver_datos_del_nodo
+                && app
+                    .borradores
+                    .get(&format!("{id}:H0"))
+                    .is_some_and(|draft| draft != &app.formato.editable(q.null))
+            {
+                let label = if en {
+                    "Last result for"
+                } else {
+                    "Último resultado para"
+                };
+                ui.colored_label(
+                    tema::ERROR,
+                    format!("{label} H₀ = {}", app.formato.editable(q.null)),
+                );
+            }
+        });
+        if !app.ver_datos_del_nodo {
+            crate::contrastes::grafico(ui, q, &report);
+            return;
+        }
+    }
+
     let Some(objetivo) = app.objetivo_vista() else {
         ui.horizontal(|ui| {
             iconos::en_linea(ui, Icono::Tabla, tema::TEXTO_SUAVE);
@@ -67,24 +108,24 @@ fn contenido(app: &mut App, ui: &mut Ui) {
     {
         ui.horizontal_wrapped(|ui| {
             ui.selectable_value(
-                &mut app.ver_predicciones,
+                &mut app.ver_datos_del_nodo,
                 false,
                 crate::textos::tr("Coeficientes"),
             );
             ui.selectable_value(
-                &mut app.ver_predicciones,
+                &mut app.ver_datos_del_nodo,
                 true,
                 crate::textos::tr("Datos y predicciones"),
             );
             ui.separator();
             ui.strong(format!("Y · {}", paso.nombre(y)));
-            if !app.ver_predicciones && report.fit.is_some() {
+            if !app.ver_datos_del_nodo && report.fit.is_some() {
                 crate::copiar::botones(app, ui, "tabla", |_| {
                     crate::copiar::Tabla::coeficientes(paso.nombre(y), &report)
                 });
             }
         });
-        if !app.ver_predicciones {
+        if !app.ver_datos_del_nodo {
             egui::ScrollArea::both()
                 .id_salt(("informe", &objetivo))
                 .show(ui, |ui| {

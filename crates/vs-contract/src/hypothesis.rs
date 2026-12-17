@@ -79,7 +79,26 @@ pub struct Contingency {
     pub counts: Vec<Vec<f64>>,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum TestPlot {
+    Histogram {
+        lo: f64,
+        hi: f64,
+        bins: Vec<u64>,
+    },
+    Scatter {
+        x: [f64; 2],
+        y: [f64; 2],
+        points: Vec<[f64; 2]>,
+    },
+    Changes {
+        up: u64,
+        down: u64,
+    },
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TestReport {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plot: Option<TestPlot>,
     pub n: u64,
     pub missing: u64,
     pub p: f64,

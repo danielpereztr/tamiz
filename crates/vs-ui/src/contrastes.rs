@@ -203,15 +203,8 @@ pub fn help(k: TestKind) -> &'static str {
         ),
     }
 }
-pub fn panel(
-    app: &App,
-    ui: &mut Ui,
-    id: &str,
-    old: &Hypothesis,
-    estado: &EstadoPaso,
-) -> Option<Hypothesis> {
-    let mut q = old.clone();
-    let tests: &[(&str, &[TestKind])] = &[
+pub fn grupos() -> [(&'static str, &'static [TestKind]); 4] {
+    [
         (
             lang("Medias", "Means"),
             &[OneT, PairedT, Welch, Student, Anova],
@@ -225,26 +218,20 @@ pub fn panel(
             &[Pearson, Spearman, MannWhitney, Wilcoxon, KruskalWallis],
         ),
         (lang("Varianzas", "Variances"), &[Variance, VarianceRatio]),
-    ];
-    ui.label(tema::seccion(lang("Contraste", "Test")));
-    egui::ComboBox::from_id_salt(("test", id))
-        .selected_text(nombre(q.kind))
-        .width(ui.available_width())
-        .height(430.)
-        .show_ui(ui, |ui| {
-            for &(group, list) in tests {
-                ui.label(tema::seccion(group));
-                for &k in list {
-                    ui.selectable_value(&mut q.kind, k, nombre(k));
-                }
-            }
-        })
-        .response
-        .widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, nombre(old.kind)));
+    ]
+}
+
+pub fn configurar(
+    doc: &crate::documento::Documento,
+    entrada: &str,
+    q: &mut Hypothesis,
+    previo: TestKind,
+) {
     let k = q.kind;
-    let cols = app.doc.columnas_entrada(id);
-    let num = |name: &str| app.doc.etiquetas_en(id, name).is_none();
-    if k != old.kind {
+    let cols = doc.columnas_salida(entrada);
+    let numericas = doc.numericas(entrada);
+    let num = |name: &str| numericas.iter().any(|v| v == name);
+    {
         q.null = k.reference().unwrap_or_default();
         q.tail = Tail::Both;
         if !k.categorical() && !num(&q.x) {
@@ -255,7 +242,7 @@ pub fn panel(
         } else if q.y.is_empty()
             || q.y == q.x
             || (!k.categorical() && !k.grouped() && !num(&q.y))
-            || k.grouped() != old.kind.grouped()
+            || k.grouped() != previo.grouped()
         {
             q.y = cols
                 .iter()
@@ -265,7 +252,49 @@ pub fn panel(
                 .unwrap_or_default();
         }
     }
-    ui.label(tema::meta(help(k)));
+}
+pub fn panel(
+    app: &mut App,
+    ui: &mut Ui,
+    id: &str,
+    old: &Hypothesis,
+    estado: &EstadoPaso,
+) -> Option<Hypothesis> {
+    let mut q = old.clone();
+    ui.label(tema::seccion(lang("Contraste", "Test")));
+    egui::ComboBox::from_id_salt(("test", id))
+        .selected_text(nombre(q.kind))
+        .width(ui.available_width())
+        .height(430.)
+        .show_ui(ui, |ui| {
+            for (group, list) in grupos() {
+                ui.label(tema::seccion(group));
+                for &k in list {
+                    ui.selectable_value(&mut q.kind, k, nombre(k));
+                }
+            }
+        })
+        .response
+        .widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, nombre(old.kind)));
+    let k = q.kind;
+    if k != old.kind {
+        if let Some(input) = app.doc.paso(id).and_then(|p| p.entrada.as_deref()) {
+            configurar(&app.doc, input, &mut q, old.kind);
+        }
+        app.borradores.remove(&format!("{id}:H0"));
+        return Some(q);
+    }
+    let cols = app.doc.columnas_entrada(id);
+    let num = |name: &str| app.doc.etiquetas_en(id, name).is_none();
+    let (pregunta, ejemplo) = guia(k);
+    ui.strong(pregunta);
+    ui.collapsing(
+        lang("Ejemplo y supuestos", "Example and assumptions"),
+        |ui| {
+            ui.label(ejemplo);
+            ui.label(tema::meta(help(k)));
+        },
+    );
     for (axis, v, any) in [
         ("X", &mut q.x, k.categorical()),
         (
@@ -295,16 +324,68 @@ pub fn panel(
                 });
         });
     }
+    let mut invalid = false;
     if k.reference().is_some() {
-        ui.horizontal_wrapped(|ui| {
-            ui.label(format!("H₀ · {} =", target(k)));
-            ui.add(
-                egui::DragValue::new(&mut q.null)
-                    .speed(0.01)
-                    .max_decimals(8)
-                    .custom_parser(crate::formato::parsear_numero),
+        let key = format!("{id}:H0");
+        let mut text = app
+            .borradores
+            .remove(&key)
+            .unwrap_or_else(|| app.formato.editable(q.null));
+        ui.label(format!("H₀ · {}", target(k)));
+        ui.horizontal(|ui| {
+            let field = ui.add(
+                egui::TextEdit::singleline(&mut text)
+                    .id_salt(("null", id))
+                    .desired_width((ui.available_width() - 88.).max(60.))
+                    .font(egui::TextStyle::Monospace),
             );
+            field.widget_info(|| {
+                egui::WidgetInfo::labeled(
+                    egui::Role::TextInput,
+                    true,
+                    lang("Valor de H₀", "Null value"),
+                )
+            });
+            let value = crate::formato::parsear_numero(&text).filter(|&v| match k {
+                Binomial => v > 0. && v < 1.,
+                Variance | VarianceRatio => v > 0.,
+                _ => true,
+            });
+            let apply = ui
+                .add_enabled(value.is_some(), egui::Button::new(lang("Aplicar", "Apply")))
+                .clicked();
+            if field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                return;
+            }
+            if let Some(v) = value
+                && (field.lost_focus() || apply)
+            {
+                q.null = v;
+                return;
+            }
+            invalid = value.is_none();
+            if field.has_focus() || invalid {
+                app.borradores.insert(key, text);
+            }
         });
+        if invalid {
+            ui.colored_label(
+                tema::ERROR,
+                match k {
+                    Binomial => lang(
+                        "Introduce una probabilidad entre 0 y 1.",
+                        "Enter a probability between 0 and 1.",
+                    ),
+                    Variance | VarianceRatio => {
+                        lang("Introduce un valor positivo.", "Enter a positive value.")
+                    }
+                    _ => lang(
+                        "Escribe un número o pulsa Esc para cancelar.",
+                        "Enter a number or press Esc to cancel.",
+                    ),
+                },
+            );
+        }
     }
     if !k.omnibus() {
         ui.horizontal(|ui| {
@@ -333,6 +414,9 @@ pub fn panel(
     });
     if &q != old {
         return Some(q);
+    }
+    if invalid {
+        return None;
     }
     ui.separator();
     ui.label(relation(&q));
@@ -503,4 +587,448 @@ pub fn panel(
         }
     }
     None
+}
+
+pub fn guia(k: TestKind) -> (&'static str, &'static str) {
+    let (es, en, ej, ex) = match k {
+        OneT => (
+            "¿Difiere la media de un valor?",
+            "Does the mean differ from a value?",
+            "Compara el peso medio de los paquetes con los 500 g de la etiqueta.",
+            "Compare the average pack weight with the 500 g on the label.",
+        ),
+        PairedT => (
+            "¿Cómo cambia la media en las mismas personas?",
+            "Does the mean change in the same people?",
+            "Conecta nota final a X e inicial a Y. Una diferencia positiva indica mejora media.",
+            "Use final scores for X and initial scores for Y. A positive mean difference indicates improvement.",
+        ),
+        Welch => (
+            "Compara dos medias sin exigir igual dispersión.",
+            "Compare means with unequal spreads.",
+            "X es la nota y Grupo el turno de mañana o tarde. Cada estudiante pertenece a un turno.",
+            "X is the score and Group is the morning or afternoon class. Each student attends one class.",
+        ),
+        Student => (
+            "Compara medias con varianzas similares.",
+            "Compare means with similar variances.",
+            "Compara dos líneas de producción si su variabilidad es similar. Si dudas, usa Welch.",
+            "Compare two production lines with similar variability. If unsure, use Welch.",
+        ),
+        Anova => (
+            "¿Difiere alguna media entre varios grupos?",
+            "Do any group means differ?",
+            "Compara las notas de tres métodos docentes. El contraste global no identifica qué pares difieren.",
+            "Compare grades across three teaching methods. The global test does not identify which pairs differ.",
+        ),
+        Binomial => (
+            "¿Coincide la tasa de éxito con una referencia?",
+            "Does the success rate match a target?",
+            "Codifica cada lanzamiento como 1 o 0 y contrasta una probabilidad de 0,5.",
+            "Code each coin toss as 1 or 0 and test a probability of 0.5.",
+        ),
+        Proportions => (
+            "¿Difieren dos tasas independientes?",
+            "Do independent rates differ?",
+            "Compara aprobados (1) y suspensos (0) entre dos grupos de alumnos.",
+            "Compare pass (1) and fail (0) rates between two classes.",
+        ),
+        ChiSquare => (
+            "¿Están asociadas dos categorías?",
+            "Are two categories associated?",
+            "Cruza facultad con medio de transporte y compara los recuentos con los esperados bajo independencia.",
+            "Cross faculty with travel mode and compare counts with those expected under independence.",
+        ),
+        Fisher => (
+            "Asociación exacta en una tabla 2 × 2.",
+            "Exact association in a 2 × 2 table.",
+            "Compara éxito o fracaso en dos grupos pequeños. Cada fila representa un participante.",
+            "Compare success or failure in two small groups. Each row represents one participant.",
+        ),
+        McNemar => (
+            "¿Cambian las respuestas sí/no por persona?",
+            "Do paired yes/no responses change?",
+            "Compara una respuesta antes y después de un curso. Importan los cambios 0 a 1 y 1 a 0.",
+            "Compare responses before and after a course. Only switches from 0 to 1 or 1 to 0 count.",
+        ),
+        Pearson => (
+            "¿Hay una relación lineal?",
+            "Is there a linear association?",
+            "Relaciona horas de estudio y nota. Una curva puede tener correlación lineal cero.",
+            "Relate study hours to grades. A curve can have zero linear correlation.",
+        ),
+        Spearman => (
+            "¿Suben o bajan juntas las posiciones?",
+            "Do ranks move together?",
+            "Relaciona el orden de llegada con el puesto en el entrenamiento, sin exigir una recta.",
+            "Compare race positions with training ranks without assuming a straight line.",
+        ),
+        MannWhitney => (
+            "Compara rangos de dos grupos independientes.",
+            "Compare ranks in two independent groups.",
+            "Compara esperas en dos oficinas. El efecto mide con qué frecuencia A supera a B, contando medio empate.",
+            "Compare waiting times at two offices. The effect counts how often A exceeds B, giving ties half weight.",
+        ),
+        Wilcoxon => (
+            "Compara diferencias pareadas por rangos.",
+            "Compare paired differences by rank.",
+            "Para cada corredor resta dos tiempos. Compara los rangos de los cambios positivos y negativos.",
+            "Subtract two times per runner. Compare ranks of positive and negative changes.",
+        ),
+        KruskalWallis => (
+            "Compara distribuciones entre varios grupos.",
+            "Compare distributions across groups.",
+            "Compara la satisfacción de 1 a 5 en tres sedes independientes mediante sus rangos.",
+            "Compare satisfaction ranks on a 1–5 scale across three sites.",
+        ),
+        Variance => (
+            "¿Difiere la variabilidad de la prevista?",
+            "Does variability differ from a target?",
+            "Si la desviación prevista es 3 mm, introduce 9 mm² como varianza de referencia.",
+            "If the expected standard deviation is 3 mm, enter 9 mm² as the reference variance.",
+        ),
+        VarianceRatio => (
+            "¿Es un grupo más variable que el otro?",
+            "Is one group more variable?",
+            "Compara la precisión de dos máquinas. Una razón de varianzas de 1 representa igual dispersión.",
+            "Compare two machines. A variance ratio of 1 represents equal spread.",
+        ),
+    };
+    (lang(es, en), lang(ej, ex))
+}
+
+fn conclusion(k: TestKind, significant: bool) -> &'static str {
+    if !significant {
+        return lang(
+            "Los datos no bastan para rechazar H₀. Esto no demuestra igualdad.",
+            "Insufficient evidence to reject H₀. This does not establish equality.",
+        );
+    }
+    match k {
+        OneT => lang(
+            "La media difiere de la referencia.",
+            "The mean differs from the reference.",
+        ),
+        PairedT => lang(
+            "El cambio medio difiere del valor propuesto.",
+            "The mean change differs from the proposed value.",
+        ),
+        Student | Welch => lang(
+            "La diferencia de medias se aparta de la propuesta.",
+            "The mean difference departs from the proposed value.",
+        ),
+        Anova => lang(
+            "Al menos una media difiere. El ANOVA no identifica qué pares.",
+            "At least one mean differs. ANOVA does not identify which pairs.",
+        ),
+        Binomial => lang(
+            "La tasa de éxito difiere de la prevista.",
+            "The success rate differs from the prediction.",
+        ),
+        Proportions => lang(
+            "Las tasas de éxito difieren entre grupos.",
+            "Success rates differ between groups.",
+        ),
+        ChiSquare | Fisher => lang(
+            "Hay evidencia de asociación entre las categorías.",
+            "Evidence of association between the categories.",
+        ),
+        McNemar => lang(
+            "Los cambios en una dirección predominan sobre los de la otra.",
+            "Changes in one direction outweigh the reverse.",
+        ),
+        Pearson => lang(
+            "Hay evidencia de una relación lineal.",
+            "Evidence of a linear association.",
+        ),
+        Spearman => lang(
+            "Hay evidencia de asociación entre los rangos.",
+            "Evidence of association between ranks.",
+        ),
+        MannWhitney | KruskalWallis => lang(
+            "Los rangos difieren entre grupos. Las medianas por sí solas no explican el contraste.",
+            "Ranks differ across groups. Medians alone do not explain this test.",
+        ),
+        Wilcoxon => lang(
+            "Los rangos con signo indican un desplazamiento respecto a la referencia.",
+            "Signed ranks suggest a shift from the reference.",
+        ),
+        Variance => lang(
+            "La varianza difiere de la propuesta.",
+            "The variance differs from the proposed value.",
+        ),
+        VarianceRatio => lang(
+            "La razón de varianzas difiere de la propuesta.",
+            "The variance ratio differs from the proposed value.",
+        ),
+    }
+}
+
+pub fn grafico(ui: &mut Ui, q: &Hypothesis, r: &vs_contract::TestReport) {
+    use egui::{Align2, FontId, Rect, Sense, pos2, vec2};
+    use vs_contract::TestPlot;
+    let f = crate::formato::Formato {
+        decimales: 3,
+        ..Default::default()
+    };
+    let k = q.kind;
+    egui::ScrollArea::both()
+        .id_salt("test-result")
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            let width = ui.available_width().max(260.);
+            ui.set_width(width);
+            let small = r.sparse
+                || (k == Spearman && r.n < 10)
+                || (k == Wilcoxon && r.n < 15)
+                || (matches!(k, KruskalWallis | MannWhitney) && r.groups.iter().any(|g| g.1 < 5));
+            let text = if small {
+                lang(
+                    "Muestra pequeña. Interpreta el valor p aproximado con cautela.",
+                    "Small sample. Interpret the approximate p-value cautiously.",
+                )
+            } else {
+                conclusion(k, r.p <= q.alpha)
+            };
+            ui.label(
+                egui::RichText::new(format!("{}   ·   {text}", p(r.p))).color(if small {
+                    tema::AVISO
+                } else {
+                    tema::TEXTO
+                }),
+            );
+            let blue = tema::ACENTO;
+            let teal = egui::Color32::from_rgb(0, 122, 125);
+            let height = (ui.available_height() - 32.).clamp(72., 160.);
+            match &r.plot {
+                Some(TestPlot::Histogram { lo, hi, bins }) => {
+                    let name = if k == PairedT {
+                        format!("{} − {}", q.x, q.y)
+                    } else {
+                        q.x.clone()
+                    };
+                    ui.label(tema::meta(format!(
+                        "{} · {name} · n = {}",
+                        lang("Frecuencias", "Frequencies"),
+                        r.n
+                    )));
+                    let (area, res) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
+                    let rect = area.shrink2(vec2(5., 12.));
+                    let pen = ui.painter();
+                    let max = *bins.iter().max().unwrap_or(&1) as f32;
+                    let step = rect.width() / bins.len() as f32;
+                    for (i, &n) in bins.iter().enumerate() {
+                        let left = rect.left() + step * i as f32;
+                        let bar = Rect::from_min_max(
+                            pos2(left, rect.bottom() - rect.height() * n as f32 / max),
+                            pos2(left + step * 0.94, rect.bottom()),
+                        );
+                        if n > 0 {
+                            pen.rect_filled(bar, 3., teal);
+                        }
+                        if step > 35. && n > 0 {
+                            pen.text(
+                                bar.center_top(),
+                                Align2::CENTER_BOTTOM,
+                                n.to_string(),
+                                FontId::proportional(11.),
+                                tema::TEXTO,
+                            );
+                        }
+                        if res.hover_pos().is_some_and(|p| bar.contains(p)) {
+                            let edge =
+                                |j: usize| f.numero(lo + (hi - lo) * j as f64 / bins.len() as f64);
+                            res.clone().on_hover_text(format!(
+                                "{} – {} · n = {n}",
+                                edge(i),
+                                edge(i + 1)
+                            ));
+                        }
+                    }
+                    if k != Variance && *hi > *lo && (*lo..=*hi).contains(&q.null) {
+                        let x = rect.left() + rect.width() * ((q.null - lo) / (hi - lo)) as f32;
+                        pen.line_segment(
+                            [pos2(x, rect.top()), pos2(x, rect.bottom())],
+                            (2., tema::TEXTO),
+                        );
+                        pen.text(
+                            pos2(x.clamp(rect.left() + 12., rect.right() - 12.), rect.top()),
+                            Align2::CENTER_BOTTOM,
+                            "H₀",
+                            FontId::proportional(11.),
+                            tema::TEXTO,
+                        );
+                    }
+                    for (xy, align, num) in [
+                        (rect.left_bottom(), Align2::LEFT_TOP, *lo),
+                        (rect.right_bottom(), Align2::RIGHT_TOP, *hi),
+                    ] {
+                        pen.text(
+                            xy,
+                            align,
+                            f.numero(num),
+                            FontId::proportional(11.),
+                            tema::TENUE,
+                        );
+                    }
+                }
+                Some(TestPlot::Scatter { x, y, points }) => {
+                    ui.label(tema::meta(format!(
+                        "{} · X {} · Y {} · {} / {}",
+                        if k == Pearson {
+                            lang("Valores", "Values")
+                        } else {
+                            lang("Rangos", "Ranks")
+                        },
+                        q.x,
+                        q.y,
+                        points.len(),
+                        r.n
+                    )));
+                    let (area, res) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
+                    let rect =
+                        Rect::from_min_max(area.min + vec2(58., 8.), area.max - vec2(12., 17.));
+                    let pen = ui.painter();
+                    for i in 0..=4 {
+                        let t = i as f32 / 4.;
+                        let y = rect.top() + rect.height() * t;
+                        pen.line_segment(
+                            [pos2(rect.left(), y), pos2(rect.right(), y)],
+                            (1., tema::BORDE),
+                        );
+                    }
+                    for (v, at, align) in [
+                        (x[0], rect.left_bottom(), Align2::LEFT_TOP),
+                        (x[1], rect.right_bottom(), Align2::RIGHT_TOP),
+                        (
+                            y[0],
+                            rect.left_bottom() - vec2(6., 0.),
+                            Align2::RIGHT_CENTER,
+                        ),
+                        (y[1], rect.left_top() - vec2(6., 0.), Align2::RIGHT_CENTER),
+                    ] {
+                        pen.text(
+                            at,
+                            align,
+                            f.compacto(v),
+                            FontId::proportional(12.),
+                            tema::TENUE,
+                        );
+                    }
+                    let mut tip = None;
+                    for &[a, b] in points {
+                        let pt = pos2(
+                            rect.left() + rect.width() * ((a - x[0]) / (x[1] - x[0])) as f32,
+                            rect.bottom() - rect.height() * ((b - y[0]) / (y[1] - y[0])) as f32,
+                        );
+                        pen.circle_filled(pt, 3.3, blue.gamma_multiply(0.75));
+                        if res.hover_pos().is_some_and(|p| p.distance(pt) < 5.) {
+                            tip = Some(format!("X = {} · Y = {}", f.numero(a), f.numero(b)));
+                        }
+                    }
+                    if let Some(tip) = tip {
+                        res.on_hover_text(tip);
+                    }
+                }
+                _ => {
+                    let mut bars: Vec<(String, f64)> = Vec::new();
+                    let title = if let Some(cross) = &r.contingency {
+                        for (row, cells) in cross.rows.iter().zip(&cross.counts) {
+                            for (col, &count) in cross.columns.iter().zip(cells) {
+                                bars.push((format!("{row} · {col}"), count));
+                            }
+                        }
+                        lang(
+                            "Frecuencias observadas · X × Y",
+                            "Observed frequencies · X × Y",
+                        )
+                    } else if let Some(TestPlot::Changes { up, down }) = &r.plot {
+                        bars.extend([
+                            (lang("De 0 a 1", "0 to 1").into(), *up as f64),
+                            (lang("De 1 a 0", "1 to 0").into(), *down as f64),
+                        ]);
+                        lang("Cambios entre X e Y", "Changes from X to Y")
+                    } else if k == Wilcoxon {
+                        let n = r.n as f64;
+                        bars.extend([
+                            ("+".into(), r.statistic),
+                            ("−".into(), n * (n + 1.) / 2. - r.statistic),
+                        ]);
+                        lang("Suma de rangos por signo", "Rank sums by sign")
+                    } else if k == Binomial {
+                        bars.extend([
+                            (
+                                lang("Observada", "Observed").into(),
+                                r.estimate.unwrap_or_default() * 100.,
+                            ),
+                            ("H₀".into(), q.null * 100.),
+                        ]);
+                        lang("Éxitos (%)", "Success (%)")
+                    } else {
+                        bars.extend(r.groups.iter().map(|(name, _, v)| {
+                            (name.clone(), if k == Proportions { 100. * v } else { *v })
+                        }));
+                        match k {
+                            VarianceRatio => lang("Varianza por grupo", "Variance by group"),
+                            Proportions => lang("Éxitos (%)", "Success (%)"),
+                            MannWhitney | KruskalWallis => {
+                                lang("Mediana por grupo", "Median by group")
+                            }
+                            _ => lang("Media por grupo", "Group means"),
+                        }
+                    };
+                    ui.label(tema::seccion(title));
+                    let low = bars.iter().map(|v| v.1).fold(0., f64::min);
+                    let high = if matches!(k, Binomial | Proportions) {
+                        100.
+                    } else {
+                        bars.iter().map(|v| v.1).fold(0., f64::max)
+                    };
+                    for (i, (name, v)) in bars.iter().enumerate() {
+                        let (area, res) = ui.allocate_exact_size(vec2(width, 24.), Sense::hover());
+                        if !ui.is_rect_visible(area) {
+                            continue;
+                        }
+                        let pen = ui.painter();
+                        let rect = Rect::from_min_max(
+                            area.min + vec2((width * 0.28).min(170.), 5.),
+                            area.max - vec2(78., 5.),
+                        );
+                        let at = |value: f64| {
+                            rect.left()
+                                + rect.width()
+                                    * ((value - low) / (high - low).max(f64::MIN_POSITIVE)) as f32
+                        };
+                        pen.rect_filled(rect, 3., tema::PANEL_HUNDIDO);
+                        pen.rect_filled(
+                            Rect::from_two_pos(
+                                pos2(at(0.), rect.top()),
+                                pos2(at(*v), rect.bottom()),
+                            ),
+                            3.,
+                            if i % 2 == 0 { blue } else { teal },
+                        );
+                        pen.with_clip_rect(Rect::from_min_max(
+                            area.min,
+                            pos2(rect.left() - 6., area.bottom()),
+                        ))
+                        .text(
+                            area.left_center(),
+                            Align2::LEFT_CENTER,
+                            name,
+                            FontId::proportional(13.),
+                            tema::TEXTO,
+                        );
+                        pen.text(
+                            area.right_center(),
+                            Align2::RIGHT_CENTER,
+                            f.compacto(*v),
+                            FontId::proportional(13.),
+                            tema::TEXTO,
+                        );
+                        res.on_hover_text(format!("{name} · {}", f.numero(*v)));
+                    }
+                }
+            }
+        });
 }

@@ -39,10 +39,17 @@ impl Paleta {
     }
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+enum Seccion {
+    #[default]
+    Basicas,
+    Modelos,
+    Contrastes,
+}
 /// Estado del panel lateral «Operaciones».
 #[derive(Debug, Clone, Default)]
 pub struct Panel {
-    pub modelos: bool,
+    seccion: Seccion,
     pub filtro: String,
     /// Operación con foco o puntero encima (para F1).
     pub enfocada: Option<&'static str>,
@@ -138,14 +145,34 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
     let destino = destino_por_defecto(app);
     let mut estado = std::mem::take(&mut app.biblioteca);
     estado.enfocada = None;
+    let anterior = estado.seccion;
     ui.horizontal_wrapped(|ui| {
-        ui.selectable_value(
-            &mut estado.modelos,
-            false,
-            crate::textos::tr("Operaciones básicas"),
-        );
-        ui.selectable_value(&mut estado.modelos, true, crate::textos::tr("Modelos"));
+        ui.spacing_mut().item_spacing.x = 3.;
+        for (tab, label) in [
+            (
+                Seccion::Basicas,
+                if crate::textos::ingles() {
+                    "Basic"
+                } else {
+                    "Básicas"
+                },
+            ),
+            (Seccion::Modelos, crate::textos::tr("Modelos")),
+            (
+                Seccion::Contrastes,
+                if crate::textos::ingles() {
+                    "Tests"
+                } else {
+                    "Contrastes"
+                },
+            ),
+        ] {
+            ui.selectable_value(&mut estado.seccion, tab, label);
+        }
     });
+    if anterior != estado.seccion {
+        estado.filtro.clear();
+    }
     ui.add_space(6.0);
     let campo_id = Id::unique("biblioteca_busqueda");
     let campo = ui.add(
@@ -161,7 +188,7 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
         campo.request_focus();
     }
     ui.add_space(2.0);
-    if estado.modelos {
+    if estado.seccion == Seccion::Modelos {
         ui.label(tema::meta(crate::textos::tr(
             "Elige un modelo y conecta X e Y en el lienzo.",
         )));
@@ -174,24 +201,75 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
     ui.add_space(4.0);
 
     let mut accion = None;
+    let mut contraste = None;
     egui::ScrollArea::vertical()
-        .id_salt(("biblioteca_lista", estado.modelos))
+        .id_salt(("biblioteca_lista", estado.seccion))
         .auto_shrink([false, false])
         .show(ui, |ui| {
             let mut alguna = false;
-            if !estado.modelos || !estado.filtro.is_empty() {
-                if catalogo::coincide(&estado.filtro, "hypothesis") {
-                    let spec = catalogo::spec("hypothesis").unwrap();
-                    let (a, enfocada) =
-                        fila_panel(ui, spec, impedimento(app, spec, destino.as_ref()));
-                    if enfocada {
-                        estado.enfocada = Some(spec.id);
+            if estado.seccion == Seccion::Contrastes || !estado.filtro.is_empty() {
+                let (total, numericas) = match &destino {
+                    Some(Destino::Despues(id)) => (
+                        app.doc.columnas_salida(id).len(),
+                        app.doc.numericas(id).len(),
+                    ),
+                    _ => (0, 0),
+                };
+                for (grupo, metodos) in crate::contrastes::grupos() {
+                    let mut primero = true;
+                    for &k in metodos {
+                        let nombre = crate::contrastes::nombre(k);
+                        let (pregunta, ejemplo) = crate::contrastes::guia(k);
+                        if !catalogo::coincide_texto(
+                            &estado.filtro,
+                            &format!(
+                                "{} {grupo} {nombre} {pregunta} {ejemplo}",
+                                catalogo::nombre("hypothesis")
+                            ),
+                        ) {
+                            continue;
+                        }
+                        if primero {
+                            ui.add_space(6.);
+                            ui.label(tema::seccion(grupo));
+                            primero = false;
+                        }
+                        alguna = true;
+                        ui.push_id(nombre, |ui| {
+                            let disponible = total >= if k.single() { 1 } else { 2 }
+                                && (k.categorical()
+                                    || numericas >= if k.single() || k.grouped() { 1 } else { 2 });
+                            let button = ui
+                                .add_enabled(
+                                    disponible,
+                                    egui::Button::new(RichText::new(nombre).strong()).frame(false),
+                                )
+                                .on_disabled_hover_text(if crate::textos::ingles() {
+                                    "Check input columns"
+                                } else {
+                                    "Revisa las columnas de entrada"
+                                });
+                            if button.clicked() {
+                                accion = Some(Accion::Anadir("hypothesis"));
+                                contraste = Some(k);
+                            }
+                            ui.label(tema::meta(pregunta));
+                            ui.collapsing(
+                                if crate::textos::ingles() {
+                                    "Example"
+                                } else {
+                                    "Ejemplo"
+                                },
+                                |ui| {
+                                    ui.label(ejemplo);
+                                    ui.label(tema::meta(crate::contrastes::help(k)));
+                                },
+                            );
+                        });
                     }
-                    if a.is_some() {
-                        accion = a;
-                    }
-                    ui.separator();
                 }
+            }
+            if estado.seccion == Seccion::Basicas || !estado.filtro.is_empty() {
                 for (id, nombre, ayuda) in [
                     (
                         "standardize",
@@ -231,7 +309,7 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
                         accion = Some(Accion::Anadir(id));
                     }
                 }
-                alguna |= catalogo::coincide(&estado.filtro, "hypothesis");
+
                 for cat in CATEGORIAS {
                     let ops: Vec<_> = catalogo::biblioteca()
                         .filter(|s| {
@@ -265,7 +343,7 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
                     }
                 }
             }
-            if estado.modelos || !estado.filtro.is_empty() {
+            if estado.seccion == Seccion::Modelos || !estado.filtro.is_empty() {
                 let mut grupo = "";
                 for (id, op, ayuda) in modelos(&estado.filtro) {
                     let (familia, color, _) = catalogo::familia(op);
@@ -290,7 +368,7 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
     match accion {
         Some(Accion::Anadir(id)) => {
             if let Some(d) = destino {
-                app.crear_paso(&d, id);
+                app.crear_configurado(&d, id, contraste);
             }
         }
         Some(Accion::Ayuda(id)) => {

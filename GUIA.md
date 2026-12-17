@@ -23,7 +23,7 @@ Tamiz lee los valores guardados en el libro. Para actualizar los resultados de f
 Abre [variables.tamiz](ejemplos/variables.tamiz). En las 81 filas, `curva` es el cuadrado de `entrada`. Su covarianza es cero porque las dos mitades de la parábola se compensan. Arrastra **recta** desde **Elegir variables** hasta **Y** de la covarianza. El resultado pasa a 16,605. La otra rama sigue ajustando la recta Y = 2 + 3X. [Ver el lienzo](crates/vs-ui/capturas/revision/ejemplo-variables.png).
 
 1. Desde una tabla añade **Elegir variables** y marca las que quieras conservar. Usa **Transformar** para crear una columna y añade el análisis después de esa transformación.
-2. Conecta las salidas a las entradas del análisis. La tarjeta muestra hasta ocho variables. Puedes arrastrar el resto desde Parámetros. En una regresión lineal arrastra las predictoras al mismo punto **X** y la variable predicha a **Y**.
+2. Conecta las salidas a las entradas del análisis. Si hay más de ocho variables, pulsa **Ver las … variables** al pie de la tarjeta para desplegar todos los conectores. También puedes arrastrar variables desde Parámetros. En una regresión lineal arrastra las predictoras al mismo punto **X** y la variable predicha a **Y**.
 3. Para apilar medidas repetidas usa **De ancho a largo**. Marca las medidas y deja sin marcar el identificador. Se conserva una fila por medida, incluso cuando falta su valor. El inspector indica a qué medida corresponde cada código.
 4. Si necesitas otro CSV, en la revisión pulsa **Añadir como otra tabla**. Desde **Datos** arrástralo al lienzo para cambiar de análisis. Cada tabla tiene su propio historial y se guarda por separado. En un mismo análisis puedes cruzar ramas por una clave numérica común que identifique cada fila, como el año. Si hay varias unidades, filtra ambas ramas por la misma unidad.
 
@@ -39,7 +39,7 @@ Abre [construir-tabla.tamiz](ejemplos/construir-tabla.tamiz) para ver cómo se c
 
 1. En un modelo pulsa **Nueva tabla vacía**. También puedes añadir **Construir tabla** desde Operaciones o soltar una variable en el fondo del lienzo para empezar con ella.
 2. Arrastra las salidas de **Elegir variables** y la predicción a **Conectar variable**. Desde **Datos** puedes recuperar columnas del CSV omitidas antes de ajustar el modelo. Si cambiaste de ancho a largo, solo están disponibles las variables que conserva la nueva tabla.
-3. En Parámetros puedes cambiar el orden y desconectar columnas. La tabla admite más de ocho columnas, aunque el nodo solo muestra las ocho primeras.
+3. En Parámetros puedes cambiar el orden y desconectar columnas. Pulsa **Mostrar menos** para plegar la tarjeta sin perder columnas ni conexiones.
 4. Selecciona un nodo y pulsa **Exportar**. Elige CSV, Excel (.xlsx), R (.rds), Stata (.dta) o SPSS (.sav). Los nodos de tabla exportan todas sus filas y columnas de salida, incluidos los valores calculados. Un modelo exporta sus columnas de entrada y sus predicciones. Para compartir solo ciertas variables, exporta el nodo **Construir tabla**. Los nodos estadísticos exportan el resultado, el número de casos y los ausentes.
 
 El [CSV de ejemplo](ejemplos/tabla-exportada.csv) contiene 160 filas con horas, predicción y curva. El formato usa coma como separador, punto decimal y campos vacíos para ausentes.

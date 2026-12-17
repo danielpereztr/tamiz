@@ -27,7 +27,11 @@ Abre **Contraste de hipótesis** en la pantalla inicial y pulsa **Abrir proyecto
 | ¿Difiere una varianza de la referencia? | χ² de una varianza | X y varianza positiva |
 | ¿Difieren dos varianzas? | F de razón de varianzas | X, grupo y razón positiva |
 
-Selecciona la tabla y añade **Contraste de hipótesis**. Escoge el método en **Parámetros** y conecta las variables. Las comparaciones siguen el orden mostrado en el panel. Las categorías de los dos grupos se ordenan por nombre y los números de menor a mayor. En Fisher, la razón de momios es ad/bc para las cuatro celdas leídas por filas. Para recuentos agregados se necesitan los registros individuales.
+Selecciona la tabla y abre **Operaciones → Contrastes**. Despliega **Ejemplo** para ver cuándo usar cada prueba. Elige una y conecta las variables.
+
+En la t de una muestra, escribe la media de referencia en **H₀**. Puedes usar coma o punto decimal. Confirma con **Intro**, **Tab** o **Aplicar**. **Esc** descarta la edición. Alterna entre **Resultado** y **Datos de entrada** para comprobar qué observaciones estás analizando.
+
+ Las comparaciones siguen el orden mostrado en el panel. Las categorías de los dos grupos se ordenan por nombre y los números de menor a mayor. En Fisher, la razón de momios es ad/bc para las cuatro celdas leídas por filas. Para recuentos agregados se necesitan los registros individuales.
 
 ## Leer el resultado
 
