@@ -488,7 +488,7 @@ pub fn boton_primario(ui: &mut Ui, icono: Icono, texto: &str, habilitado: bool) 
     let fuente = egui::FontId::proportional(14.5);
     let galeria = ui
         .painter()
-        .layout_no_wrap(texto.to_owned(), fuente, Color32::WHITE);
+        .layout_no_wrap(texto.to_owned(), fuente, crate::tema::panel());
     let lado_icono = alto * 0.55;
     let tam = vec2(14.0 * 2.0 + lado_icono + 8.0 + galeria.size().x, alto);
     let (rect, respuesta) = ui.allocate_exact_size(
@@ -502,20 +502,20 @@ pub fn boton_primario(ui: &mut Ui, icono: Icono, texto: &str, habilitado: bool) 
     respuesta.widget_info(|| WidgetInfo::labeled(Role::Button, habilitado, texto));
     if ui.is_rect_visible(rect) {
         let fondo = if !habilitado {
-            crate::tema::DESHABILITADO
+            crate::tema::deshabilitado()
         } else if respuesta.is_pointer_button_down_on() {
-            crate::tema::ACENTO_OSCURO
+            crate::tema::acento_oscuro()
         } else if respuesta.hovered() {
-            crate::tema::ACENTO_HOVER
+            crate::tema::acento_hover()
         } else {
-            crate::tema::ACENTO
+            crate::tema::acento()
         };
         ui.painter().rect_filled(rect, 7.0, fondo);
         if respuesta.has_focus() {
             ui.painter().rect_stroke(
                 rect.expand(2.5),
                 9.0,
-                Stroke::new(2.0, crate::tema::FOCO),
+                Stroke::new(2.0, crate::tema::foco()),
                 StrokeKind::Outside,
             );
         }
@@ -523,14 +523,14 @@ pub fn boton_primario(ui: &mut Ui, icono: Icono, texto: &str, habilitado: bool) 
             pos2(rect.left() + 14.0, rect.center().y - lado_icono / 2.0),
             Vec2::splat(lado_icono),
         );
-        pintar(ui.painter(), icono_rect, icono, Color32::WHITE);
+        pintar(ui.painter(), icono_rect, icono, crate::tema::panel());
         ui.painter().galley(
             pos2(
                 icono_rect.right() + 8.0,
                 rect.center().y - galeria.size().y / 2.0,
             ),
             galeria,
-            Color32::WHITE,
+            crate::tema::panel(),
         );
     }
     respuesta

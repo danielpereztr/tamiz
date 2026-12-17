@@ -52,7 +52,7 @@ impl Curve {
             ui.strong(format!("{name} = {}", f.compacto(obs)));
             ui.label(tema::meta(lang("bajo H₀", "under H₀")));
             ui.colored_label(
-                tema::ACENTO,
+                tema::acento(),
                 if outside {
                     lang("Cola fuera de escala", "Tail off scale")
                 } else {
@@ -60,7 +60,7 @@ impl Curve {
                 },
             );
             ui.colored_label(
-                tema::CAT_RESUMIR,
+                tema::cat_resumir(),
                 format!(
                     "{} {}",
                     lang("Umbral", "Cutoff"),
@@ -94,9 +94,9 @@ impl Curve {
             let a = point(pair[0]);
             let b = point(pair[1]);
             let (fill, base) = if self.shaded((pair[0] + pair[1]) * 0.5, q.tail) {
-                (tema::ACENTO_MEDIO, egui::Color32::from_rgb(204, 220, 252))
+                (tema::acento_medio(), egui::Color32::from_rgb(204, 220, 252))
             } else {
-                (tema::ACENTO_SUAVE, tema::PANEL_HUNDIDO)
+                (tema::acento_suave(), tema::panel_hundido())
             };
             let i = mesh.vertices.len() as u32;
             mesh.colored_vertex(a, fill);
@@ -109,8 +109,8 @@ impl Curve {
         }
         line.push(point(limit));
         pen.add(mesh);
-        pen.add(egui::Shape::line(line, (2., tema::ACENTO)));
-        pen.hline(rect.x_range(), rect.bottom(), (1., tema::TENUE));
+        pen.add(egui::Shape::line(line, (2., tema::acento())));
+        pen.hline(rect.x_range(), rect.bottom(), (1., tema::tenue()));
         // A thin baseline keeps the tails visible even below one pixel of density.
         let (a, b) = match q.tail {
             Tail::Both => (-obs.abs(), obs.abs()),
@@ -121,21 +121,25 @@ impl Curve {
             pen.hline(
                 rect.left()..=x(a.min(limit)),
                 rect.bottom(),
-                (3., tema::ACENTO),
+                (3., tema::acento()),
             );
         }
         if b < limit {
             pen.hline(
                 x(b.max(-limit))..=rect.right(),
                 rect.bottom(),
-                (3., tema::ACENTO),
+                (3., tema::acento()),
             );
         }
         for v in [-critical, critical] {
             if v.abs() <= limit && (q.tail == Tail::Both || (q.tail == Tail::Less) == (v < 0.)) {
                 let mut y = rect.bottom();
                 while y > rect.top() {
-                    pen.vline(x(v), (y - 5.).max(rect.top())..=y, (1.5, tema::CAT_RESUMIR));
+                    pen.vline(
+                        x(v),
+                        (y - 5.).max(rect.top())..=y,
+                        (1.5, tema::cat_resumir()),
+                    );
                     y -= 8.;
                 }
             }
@@ -147,13 +151,13 @@ impl Curve {
                 Align2::CENTER_TOP,
                 f.compacto(v),
                 FontId::proportional(12.),
-                tema::TEXTO_SUAVE,
+                tema::texto_suave(),
             );
         }
         let pos = point(obs.clamp(-limit, limit));
-        pen.vline(pos.x, rect.y_range(), (1.5, tema::TEXTO));
-        pen.circle_filled(pos, 6., tema::PANEL);
-        pen.circle_filled(pos, 4., tema::TEXTO);
+        pen.vline(pos.x, rect.y_range(), (1.5, tema::texto()));
+        pen.circle_filled(pos, 6., tema::panel());
+        pen.circle_filled(pos, 4., tema::texto());
         let label = if outside {
             lang("Fuera de escala", "Off scale")
         } else {
@@ -167,7 +171,7 @@ impl Curve {
             Align2::CENTER_BOTTOM,
             label,
             FontId::proportional(12.),
-            tema::TEXTO,
+            tema::texto(),
         );
         response.on_hover_text(lang("Si H₀ fuera cierta, el área azul representa la probabilidad de obtener un resultado tan extremo como el observado o más. El umbral depende de α. Se muestra una parte de las colas.","Under H₀, blue represents the probability of a result at least as extreme as observed. The cutoff depends on α. Only part of the tails is shown."));
     }

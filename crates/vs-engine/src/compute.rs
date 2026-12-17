@@ -508,10 +508,25 @@ impl Session {
     fn linked_table(
         &mut self,
         link: &PredictorLink,
+        main: &[&Node],
         id: &str,
         cancelled: &AtomicBool,
     ) -> Result<Table> {
         let branch = self.plan(&link.branch)?;
+        if link.key == SOURCE_ROW_KEY
+            && (main[0].operation != branch[0].operation
+                || main.iter().chain(&branch).any(|n| {
+                    matches!(
+                        n.operation,
+                        Operation::Shape {
+                            kind: Shape::Long,
+                            ..
+                        }
+                    )
+                }))
+        {
+            return Err(diagnostic("INVALID_PAIR_KEY", Some(id), None, json!({})));
+        }
         if branch.iter().any(|n| {
             matches!(
                 n.operation,
@@ -638,7 +653,7 @@ impl Session {
                     if table.len > MAX_CELLS / (table.columns.len() + 1) {
                         return Err(diagnostic("RESOURCE_LIMIT", Some(id), None, json!({})));
                     }
-                    let other = self.linked_table(link, id, cancelled)?;
+                    let other = self.linked_table(link, plan, id, cancelled)?;
                     align(&mut table, &other, link, name, id, cancelled)?;
                     Step::Shaped {
                         id: id.clone(),
@@ -753,7 +768,7 @@ impl Session {
                         if link.key == *target || link.key == link.column {
                             return Err(diagnostic("INVALID_PAIR_KEY", Some(id), None, json!({})));
                         }
-                        let other = self.linked_table(link, id, cancelled)?;
+                        let other = self.linked_table(link, plan, id, cancelled)?;
                         align(&mut table, &other, link, &inputs[0], id, cancelled)?;
                         if table.columns.last().unwrap().1.labels.is_some() {
                             return Err(diagnostic(
@@ -1805,6 +1820,13 @@ fn align(
             .ok_or_else(|| error("UNKNOWN_COLUMN"))
     };
     let x = column(right, &link.column)?;
+    if link.key == SOURCE_ROW_KEY {
+        if left.len != right.len || left.selected != right.selected || link.unit.is_some() {
+            return Err(error("INVALID_PAIR_KEY"));
+        }
+        left.columns.push((alias.into(), x));
+        return Ok(());
+    }
     if link.key.is_empty() {
         return Err(error("INVALID_PAIR_KEY"));
     }

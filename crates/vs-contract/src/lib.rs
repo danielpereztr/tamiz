@@ -407,3 +407,6 @@ impl Page {
 }
 mod hypothesis;
 pub use hypothesis::*;
+
+/// Internal join by original source row. Never inferred from equal table lengths.
+pub const SOURCE_ROW_KEY: &str = "\0tamiz:source-row";

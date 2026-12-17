@@ -66,7 +66,7 @@ pub fn run_con(
         "Tamiz",
         nativas,
         Box::new(move |cc| {
-            tema::aplicar(&cc.egui_ctx);
+            tema::iniciar(&cc.egui_ctx);
             let ctx = cc.egui_ctx.clone();
             let despertar: Arc<dyn Fn() + Send + Sync> = Arc::new(move || ctx.request_repaint());
             let motor = create_engine(despertar);

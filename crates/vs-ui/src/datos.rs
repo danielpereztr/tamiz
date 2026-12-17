@@ -26,10 +26,10 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
                     [ui.available_width(), 42.],
                     egui::Button::new(
                         RichText::new(t("barra.abrir"))
-                            .color(egui::Color32::WHITE)
+                            .color(crate::tema::panel())
                             .strong(),
                     )
-                    .fill(tema::ACENTO)
+                    .fill(tema::acento())
                     .corner_radius(8),
                 )
             } else {
@@ -78,7 +78,7 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
     match app.sesion.importacion.clone() {
         Importacion::EnCurso { ruta, progreso } => {
             egui::Frame::new()
-                .fill(tema::ACENTO_SUAVE)
+                .fill(tema::acento_suave())
                 .corner_radius(6)
                 .inner_margin(10)
                 .show(ui, |ui| {
@@ -102,7 +102,7 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
         }
         Importacion::Cancelada { ruta } => {
             ui.horizontal_wrapped(|ui| {
-                iconos::en_linea(ui, Icono::Pausa, tema::TEXTO_SUAVE);
+                iconos::en_linea(ui, Icono::Pausa, tema::texto_suave());
                 ui.label(tf(
                     "datos.cancelada",
                     &[("archivo", &nombre_archivo(&ruta))],
@@ -121,40 +121,50 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
         if leyendo {
             return;
         }
-        ui.add_space(6.);
-        if ui
-            .button(crate::textos::tr("¿Cómo cambia la media al filtrar?"))
-            .clicked()
-        {
-            app.abrir_archivo(crate::ejemplo("scores.csv"));
-            app.ejemplo_media = true;
-        }
-        ui.label(tema::meta(crate::textos::tr(
-            "Ejemplo editable · 5 filas · 2 medias",
-        )));
-        ui.add_space(8.);
-        let mut tablas = |ui: &mut Ui| {
-            ui.horizontal_wrapped(|ui| {
-                for (archivo, titulo) in [
-                    (
-                        "aciertos.csv",
-                        crate::textos::tr("Notas y valores ausentes"),
-                    ),
-                    ("modelos.csv", crate::textos::tr("Rectas y curvas")),
-                    ("contrastes.tamiz", crate::catalogo::nombre("hypothesis")),
-                    ("prediccion.csv", crate::textos::tr("Clasificación y redes")),
-                ] {
-                    if ui.button(crate::textos::tr(titulo)).clicked() {
-                        app.abrir_archivo(crate::ejemplo(archivo));
+        let selector = app.tiene_selector();
+        let mut ejemplos = |ui: &mut Ui| {
+            ui.add_space(6.);
+            if ui
+                .button(crate::textos::tr("¿Cómo cambia la media al filtrar?"))
+                .clicked()
+            {
+                app.abrir_archivo(crate::ejemplo("scores.csv"));
+                app.ejemplo_media = true;
+            }
+            ui.label(tema::meta(crate::textos::tr(
+                "Ejemplo editable · 5 filas · 2 medias",
+            )));
+            ui.add_space(8.);
+            let mut tablas = |ui: &mut Ui| {
+                ui.vertical(|ui| {
+                    for (archivo, titulo) in [
+                        (
+                            "aciertos.csv",
+                            crate::textos::tr("Notas y valores ausentes"),
+                        ),
+                        ("modelos.csv", crate::textos::tr("Rectas y curvas")),
+                        ("contrastes.tamiz", crate::catalogo::nombre("hypothesis")),
+                        ("prediccion.csv", crate::textos::tr("Clasificación y redes")),
+                    ] {
+                        if ui.button(crate::textos::tr(titulo)).clicked() {
+                            app.abrir_archivo(crate::ejemplo(archivo));
+                        }
                     }
-                }
-            });
-        };
-        if ui.ctx().content_rect().height() < 360. {
-            ui.collapsing(crate::textos::tr("Tablas de práctica"), tablas);
-        } else {
-            ui.label(tema::seccion(crate::textos::tr("Tablas de práctica")));
+                });
+            };
             tablas(ui);
+        };
+        if selector {
+            ui.collapsing(
+                if crate::textos::ingles() {
+                    "Examples"
+                } else {
+                    "Ejemplos"
+                },
+                ejemplos,
+            );
+        } else {
+            ejemplos(ui);
         }
         return;
     };
@@ -168,13 +178,13 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
                 ("columnas", &dataset.columnas.len().to_string()),
             ],
         ))
-        .color(tema::TEXTO_SUAVE),
+        .color(tema::texto_suave()),
     );
     ui.add_space(6.0);
     ui.label(
         RichText::new(t("datos.columnas.ayuda"))
             .small()
-            .color(tema::TEXTO_SUAVE),
+            .color(tema::texto_suave()),
     );
     ui.add_space(4.0);
     ui.horizontal(|ui| {
@@ -247,11 +257,11 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
                 let resaltada = app.columna_resaltada.as_deref() == Some(col.nombre.as_str());
                 let marco = egui::Frame::new()
                     .fill(if resaltada {
-                        tema::RESALTE
+                        tema::resalte()
                     } else {
-                        tema::FONDO
+                        tema::fondo()
                     })
-                    .stroke(egui::Stroke::new(1.0, tema::BORDE))
+                    .stroke(egui::Stroke::new(1.0, tema::borde()))
                     .corner_radius(6)
                     .inner_margin(egui::Margin::symmetric(8, 6));
                 let r = marco.show(ui, |ui| {
@@ -291,10 +301,10 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
                                 _ => "categoría",
                             })
                             .small()
-                            .color(tema::TEXTO_SUAVE),
+                            .color(tema::texto_suave()),
                         );
                         if col.ausentes > 0 {
-                            iconos::en_linea(ui, Icono::Aviso, tema::AVISO);
+                            iconos::en_linea(ui, Icono::Aviso, tema::aviso());
                             ui.label(
                                 RichText::new(format!(
                                     "{} · {} %",
@@ -309,13 +319,13 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
                                     .numero(100.0 * col.ausentes as f64 / dataset.filas as f64)
                                 ))
                                 .small()
-                                .color(tema::AVISO),
+                                .color(tema::aviso()),
                             );
                         } else {
                             ui.label(
                                 RichText::new(t("datos.sin_ausentes"))
                                     .small()
-                                    .color(tema::TEXTO_SUAVE),
+                                    .color(tema::texto_suave()),
                             );
                         }
                     });

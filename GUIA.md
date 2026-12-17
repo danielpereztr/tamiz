@@ -8,7 +8,7 @@ En Linux ejecuta `scripts/instalar-linux` para instalar el programa en tu cuenta
 
 ## Primera práctica
 
-Ejecuta `scripts/tamiz` desde este repositorio con Rust y Cargo instalados. Pulsa **¿Cómo cambia la media al filtrar?**. Cada acierto vale dos puntos. Cambia el umbral de 4 a 6 y comprueba por qué una media pasa de 6 a 7 y la otra se queda en 5. Con 10 no queda ningún caso. [Ver las dos ramas](crates/vs-ui/capturas/revision/ejemplo-editable.png).
+Ejecuta `scripts/tamiz` desde este repositorio con Rust y Cargo instalados. Abre **Ejemplos** y pulsa **¿Cómo cambia la media al filtrar?**. Cada acierto vale dos puntos. Cambia el umbral de 4 a 6 y comprueba por qué una media pasa de 6 a 7 y la otra se queda en 5. Con 10 no queda ningún caso. [Ver las dos ramas](crates/vs-ui/capturas/revision/ejemplo-editable.png).
 
 Para tus propios datos, abre o arrastra un CSV UTF-8 con números y texto con cabeceras únicas, separador coma y punto decimal. Deja vacías las celdas ausentes. Revisa la importación antes de aceptarla. Las columnas con texto se conservan como categorías, incluidas las fechas escritas como texto. En **Filtrar filas** elige la columna y su etiqueta. En datos de Eurostat, selecciona una sola unidad antes de resumir los valores.
 

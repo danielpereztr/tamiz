@@ -30,7 +30,7 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
         ui.painter().rect_filled(
             egui::Rect::from_center_size(asa.center(), vec2(48.0, 3.0)),
             2.0,
-            tema::BORDE,
+            tema::borde(),
         );
     }
     contenido(app, ui);
@@ -67,7 +67,7 @@ fn contenido(app: &mut App, ui: &mut Ui) {
                     "Último resultado para"
                 };
                 ui.colored_label(
-                    tema::ERROR,
+                    tema::error(),
                     format!("{label} H₀ = {}", app.formato.editable(q.null)),
                 );
             }
@@ -80,10 +80,10 @@ fn contenido(app: &mut App, ui: &mut Ui) {
 
     let Some(objetivo) = app.objetivo_vista() else {
         ui.horizontal(|ui| {
-            iconos::en_linea(ui, Icono::Tabla, tema::TEXTO_SUAVE);
+            iconos::en_linea(ui, Icono::Tabla, tema::texto_suave());
             ui.label(RichText::new(t("vista.titulo")).strong());
         });
-        ui.label(RichText::new(t("vista.vacia")).color(tema::TEXTO_SUAVE));
+        ui.label(RichText::new(t("vista.vacia")).color(tema::texto_suave()));
         return;
     };
     let paso = app.doc.paso(&objetivo).cloned().expect("objetivo existe");
@@ -98,6 +98,32 @@ fn contenido(app: &mut App, ui: &mut Ui) {
             "Conecta las variables que quieras conservar o márcalas en Parámetros.",
         ));
         return;
+    }
+    if let EstadoPaso::Vigente(c::Step::Model { report, .. }) = app.estado(&objetivo)
+        && let Some(net) = &report.network
+    {
+        ui.horizontal_wrapped(|ui| {
+            ui.selectable_value(
+                &mut app.ver_datos_del_nodo,
+                false,
+                if crate::textos::ingles() {
+                    "Weights and biases"
+                } else {
+                    "Pesos y sesgos"
+                },
+            );
+            ui.selectable_value(
+                &mut app.ver_datos_del_nodo,
+                true,
+                crate::textos::tr("Datos y predicciones"),
+            );
+        });
+        if !app.ver_datos_del_nodo {
+            egui::ScrollArea::both()
+                .id_salt(("network", &objetivo))
+                .show(ui, |ui| red(ui, &objetivo, &report, net, &app.formato));
+            return;
+        }
     }
     if let Operacion::Calcular {
         operador: c::Arithmetic::Linear,
@@ -154,7 +180,7 @@ fn contenido(app: &mut App, ui: &mut Ui) {
 
     // Cabecera: qué se muestra y cuántas filas.
     ui.horizontal_wrapped(|ui| {
-        iconos::en_linea(ui, Icono::Tabla, tema::TEXTO_SUAVE);
+        iconos::en_linea(ui, Icono::Tabla, tema::texto_suave());
         let titulo = if seleccion_es_media {
             let sel = sel_paso
                 .as_ref()
@@ -185,7 +211,7 @@ fn contenido(app: &mut App, ui: &mut Ui) {
                 egui::Label::new(
                     RichText::new(app.resumen(&objetivo))
                         .monospace()
-                        .color(tema::TEXTO_SUAVE),
+                        .color(tema::texto_suave()),
                 )
                 .truncate(),
             );
@@ -197,12 +223,12 @@ fn contenido(app: &mut App, ui: &mut Ui) {
                 &[("n", &f.numero(v.pagina.total as f64))],
             ));
             if let Some(texto) = descartes(app, &objetivo) {
-                ui.label(RichText::new(texto).color(tema::TEXTO_SUAVE));
+                ui.label(RichText::new(texto).color(tema::texto_suave()));
             }
             if !vigente {
                 ui.separator();
                 ui.spinner();
-                ui.label(RichText::new(t("vista.actualizando")).color(tema::AVISO));
+                ui.label(RichText::new(t("vista.actualizando")).color(tema::aviso()));
             }
         }
     });
@@ -211,12 +237,12 @@ fn contenido(app: &mut App, ui: &mut Ui) {
     let Some((vista, vigente)) = vista else {
         match app.estado(&objetivo) {
             EstadoPaso::Error(_) | EstadoPaso::Bloqueado { .. } => {
-                ui.label(RichText::new(t("vista.sin_datos_error")).color(tema::ERROR));
+                ui.label(RichText::new(t("vista.sin_datos_error")).color(tema::error()));
             }
             _ => {
                 ui.horizontal(|ui| {
                     ui.spinner();
-                    ui.label(RichText::new(t("vista.cargando")).color(tema::TEXTO_SUAVE));
+                    ui.label(RichText::new(t("vista.cargando")).color(tema::texto_suave()));
                 });
             }
         }
@@ -258,14 +284,14 @@ fn contenido(app: &mut App, ui: &mut Ui) {
     if pagina.rows.is_empty() {
         ui.add_space(8.0);
         ui.horizontal(|ui| {
-            iconos::en_linea(ui, Icono::Aviso, tema::AVISO);
+            iconos::en_linea(ui, Icono::Aviso, tema::aviso());
             ui.label(
                 RichText::new(if pagina.total == 0 {
                     t("vista.sin_filas")
                 } else {
                     t("vista.fuera_rango")
                 })
-                .color(tema::AVISO),
+                .color(tema::aviso()),
             );
         });
         return;
@@ -301,9 +327,9 @@ fn contenido(app: &mut App, ui: &mut Ui) {
     let resaltada = app.columna_resaltada.clone();
     let fondo_col = |col: &str| -> Option<egui::Color32> {
         if creada.as_deref() == Some(col) || resaltada.as_deref() == Some(col) {
-            Some(tema::RESALTE)
+            Some(tema::resalte())
         } else if usadas.iter().any(|u| u == col) {
-            Some(tema::COLUMNA_USADA)
+            Some(tema::columna_usada())
         } else {
             None
         }
@@ -470,9 +496,9 @@ fn contenido(app: &mut App, ui: &mut Ui) {
 
     let alto_fila = ui.text_style_height(&egui::TextStyle::Body) + 8.0;
     let color_texto = if vigente {
-        tema::TEXTO
+        tema::texto()
     } else {
-        tema::TEXTO_SUAVE
+        tema::texto_suave()
     };
     let ancho_total = ANCHO_FILA
         + dimensiones.iter().map(|d| d.1).sum::<f32>()
@@ -523,7 +549,7 @@ fn contenido(app: &mut App, ui: &mut Ui) {
                 }
             });
             let (sep, _) = ui.allocate_exact_size(vec2(ancho_total, 1.0), Sense::hover());
-            ui.painter().rect_filled(sep, 0.0, tema::BORDE);
+            ui.painter().rect_filled(sep, 0.0, tema::borde());
             ui.spacing_mut().item_spacing.y = 0.0;
             let mut scroll =
                 egui::ScrollArea::vertical().id_salt(("vista_v", &objetivo, vista.offset));
@@ -546,9 +572,9 @@ fn contenido(app: &mut App, ui: &mut Ui) {
                     for i in rango {
                         let fila = &pagina.rows[i];
                         let fondo_par = if app.grafico.fila == Some(fila.id) {
-                            Some(tema::ACENTO_SUAVE)
+                            Some(tema::acento_suave())
                         } else {
-                            (i % 2 == 1).then_some(egui::Color32::from_rgb(0xF6, 0xF7, 0xF9))
+                            (i % 2 == 1).then_some(tema::panel_hundido())
                         };
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 0.0;
@@ -645,11 +671,11 @@ fn celda(
         ui.painter().rect_filled(rect, 0.0, color);
     }
     let (fuente, color) = match estilo {
-        Estilo::Cabecera => (egui::FontId::proportional(14.0), tema::TEXTO),
-        Estilo::Suave => (egui::FontId::monospace(13.0), tema::TEXTO_SUAVE),
+        Estilo::Cabecera => (egui::FontId::proportional(14.0), tema::texto()),
+        Estilo::Suave => (egui::FontId::monospace(13.0), tema::texto_suave()),
         Estilo::Numero(c) => (egui::FontId::monospace(13.5), c),
-        Estilo::Ausente => (egui::FontId::proportional(13.5), tema::AVISO),
-        Estilo::Explicacion => (egui::FontId::monospace(13.0), tema::TEXTO_SUAVE),
+        Estilo::Ausente => (egui::FontId::proportional(13.5), tema::aviso()),
+        Estilo::Explicacion => (egui::FontId::monospace(13.0), tema::texto_suave()),
     };
     let mut trabajo = egui::text::LayoutJob::simple_singleline(texto.to_owned(), fuente, color);
     if matches!(estilo, Estilo::Ausente) {
@@ -783,6 +809,97 @@ fn explicar_ventana(window: u16, valor: Option<f64>, f: &formato::Formato) -> St
             }
         }
     }
+}
+
+fn red(ui: &mut Ui, id: &str, r: &c::ModelReport, net: &c::Network, f: &formato::Formato) {
+    let en = crate::textos::ingles();
+    let key = ui.scope_id().with(("layer", id));
+    let mut layer = ui
+        .data(|d| d.get_temp::<usize>(key))
+        .unwrap_or(0)
+        .min(net.layers.len() - 1);
+    ui.horizontal_wrapped(|ui| {
+        for i in 0..net.layers.len() {
+            let name = if i + 1 == net.layers.len() {
+                if en { "Output".into() } else { "Salida".into() }
+            } else {
+                format!("{} {}", if en { "Hidden" } else { "Oculta" }, i + 1)
+            };
+            ui.selectable_value(&mut layer, i, name);
+        }
+        ui.label(tema::meta(if en {
+            "Standardized weights · rows are neurons"
+        } else {
+            "Pesos en escala estandarizada · cada fila es una neurona"
+        }));
+    });
+    ui.data_mut(|d| d.insert_temp(key, layer));
+    let rows = &net.layers[layer];
+    let peak = rows
+        .iter()
+        .flat_map(|(ws, b)| ws.iter().chain([b]))
+        .map(|v| v.abs())
+        .fold(f64::EPSILON, f64::max);
+    egui::Grid::new(key).spacing(vec2(5., 4.)).show(ui, |ui| {
+        ui.strong(if en { "Neuron" } else { "Neurona" });
+        for j in 0..rows[0].0.len() {
+            ui.strong(if layer == 0 {
+                net.inputs[j].clone()
+            } else {
+                format!("N{}", j + 1)
+            });
+        }
+        ui.strong(if en { "Bias" } else { "Sesgo" });
+        ui.end_row();
+        for (i, (ws, b)) in rows.iter().enumerate() {
+            ui.label(format!("N{}", i + 1));
+            for &v in ws.iter().chain([b]) {
+                let color = if v < 0. {
+                    tema::cat_resumir()
+                } else {
+                    tema::acento_hover()
+                };
+                let bg = tema::panel_hundido().lerp_to_gamma(color, (0.38 * v.abs() / peak) as f32);
+                egui::Frame::new()
+                    .fill(bg)
+                    .corner_radius(4)
+                    .inner_margin(4)
+                    .show(ui, |ui| {
+                        ui.set_min_width(68.);
+                        ui.monospace(f.numero(v)).on_hover_text(v.to_string());
+                    });
+            }
+            ui.end_row();
+        }
+    });
+    ui.collapsing(
+        if en {
+            "Standardization"
+        } else {
+            "Estandarización"
+        },
+        |ui| {
+            for (name, [mean, sd]) in net.inputs.iter().zip(&net.scaling) {
+                ui.monospace(format!(
+                    "{name} = ({name} − {}) / {}",
+                    f.numero(*mean),
+                    f.numero(*sd)
+                ));
+            }
+            ui.monospace(format!(
+                "Y = {} + {} × N1",
+                f.numero(net.output[0]),
+                f.numero(net.output[1])
+            ));
+        },
+    );
+    ui.label(tema::meta(format!(
+        "{} {} · {} {}",
+        if en { "Training" } else { "Entrenamiento" },
+        r.training,
+        if en { "Validation" } else { "Validación" },
+        r.validation
+    )));
 }
 
 #[cfg(test)]

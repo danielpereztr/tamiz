@@ -1,6 +1,6 @@
 # Tamiz
 
-[English](README.md) · **Español** · [Descargar 0.0.2](https://github.com/danielpereztr/tamiz/releases/tag/0.0.2)
+[English](README.md) · **Español** · [Descargar 0.0.3](https://github.com/danielpereztr/tamiz/releases/tag/0.0.3)
 
 Tamiz es una aplicación de escritorio para hacer estadística conectando datos, variables y modelos. Puedes seguir una fila a través de un filtro, comparar dos ramas o conectar varias predictoras a una regresión y consultar los coeficientes. El motor de Rust ejecuta los cálculos en tu equipo.
 
@@ -10,14 +10,24 @@ Tamiz es una aplicación de escritorio para hacer estadística conectando datos,
 
 | Sistema | Paquete portátil | Después de extraer todo el contenido |
 | --- | --- | --- |
-| Windows x64 | [Descargar ZIP](https://github.com/danielpereztr/tamiz/releases/download/0.0.2/Tamiz-0.0.2-windows-x86_64.zip) | Abre `Tamiz.exe`. |
-| Linux x86-64 | [Descargar tar.gz](https://github.com/danielpereztr/tamiz/releases/download/0.0.2/Tamiz-0.0.2-linux-x86_64.tar.gz) | Abre un terminal en la carpeta extraída y ejecuta `./Tamiz`. |
+| Windows x64 | [Descargar ZIP](https://github.com/danielpereztr/tamiz/releases/download/0.0.3/Tamiz-0.0.3-windows-x86_64.zip) | Abre `Tamiz.exe`. |
+| Linux x86-64 | [Descargar tar.gz](https://github.com/danielpereztr/tamiz/releases/download/0.0.3/Tamiz-0.0.3-linux-x86_64.tar.gz) | Abre un terminal en la carpeta extraída y ejecuta `./Tamiz`. |
 
 Conserva la carpeta **ejemplos** junto al ejecutable. Puedes cambiar el idioma en la pantalla inicial o en **Más**. Ambas versiones necesitan OpenGL. La de Linux está pensada para sistemas recientes con glibc 2.39 o posterior. Hemos probado la de Windows con Wine. Falta validarla en Windows nativo.
 
+## Conexiones y redes neuronales
+
+Activa **Modo oscuro** en el inicio o en **Más**. Para conectar una variable transformada y una original, arrastra cada salida a X o Y. Si las dos ramas conservan las mismas filas de origen, Tamiz puede alinearlas sin una clave adicional. Si filtras por separado, utiliza una clave común que identifique cada observación de forma única.
+
+![Regresión de log(nota) sobre horas en modo oscuro](docs/screenshots/ramas-dark.png)
+
+En **Parámetros**, pulsa la **×** de una entrada para quitar solo esa conexión. Para cambiar el tipo de modelo, añade otro nodo. En **Red neuronal → Pesos y sesgos**, selecciona una capa para explorar sus neuronas y abre **Estandarización** para consultar las escalas. La pestaña **Explicación** describe cómo leer los pesos.
+
+![Pesos y sesgos de la segunda capa oculta](docs/screenshots/red-pesos.png)
+
 ## Tu primer análisis en un minuto
 
-1. Pulsa **¿Cómo cambia la media al filtrar?** Cada acierto vale dos puntos. Las cinco filas contienen 2, 4, un dato ausente, 6 y 8 puntos.
+1. Abre **Ejemplos** y pulsa **¿Cómo cambia la media al filtrar?** Cada acierto vale dos puntos. Las cinco filas contienen 2, 4, un dato ausente, 6 y 8 puntos.
 2. Selecciona el filtro. Con el umbral en 4, la rama inferior calcula la media de 4, 6 y 8. Da **6**. La rama superior conserva las cuatro puntuaciones conocidas y su media es **5**.
 3. Sube el umbral a 6. La media inferior pasa a **7**. Pulsa **Ver por qué se excluyeron** para distinguir una puntuación ausente de otra que queda por debajo del umbral.
 4. Prueba con 10. Ninguna fila cumple la condición y la media queda sin definir. Recupera el umbral anterior con **Ctrl+Z**.
@@ -46,7 +56,7 @@ Para combinar dos ramas filtradas, empareja las observaciones mediante una clave
 
 ## Contrastes de hipótesis
 
-Pulsa **Contraste de hipótesis** en la pantalla inicial o abre [contrastes.tamiz](ejemplos/contrastes.tamiz). Prueba Welch con dos grupos independientes, la t pareada con dos mediciones de cada persona y Fisher con dos variables categóricas. Selecciona un nodo y abre **Explicación** para consultar sus supuestos.
+Pulsa **Ejemplos → Contraste de hipótesis** en la pantalla inicial o abre [contrastes.tamiz](ejemplos/contrastes.tamiz). Prueba Welch con dos grupos independientes, la t pareada con dos mediciones de cada persona y Fisher con dos variables categóricas. Selecciona un nodo y abre **Explicación** para consultar sus supuestos.
 
 [Guía de los 17 contrastes con ejemplos](docs/contrastes.md).
 

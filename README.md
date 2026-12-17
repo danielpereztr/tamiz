@@ -1,6 +1,6 @@
 # Tamiz
 
-**English** · [Español](README.es.md) · [Download 0.0.2](https://github.com/danielpereztr/tamiz/releases/tag/0.0.2)
+**English** · [Español](README.es.md) · [Download 0.0.3](https://github.com/danielpereztr/tamiz/releases/tag/0.0.3)
 
 Tamiz is a desktop app for building statistical analyses by connecting data, variables and models. Follow a row through a filter, compare two branches, or connect several predictors to a regression and inspect the coefficients. Calculations run locally in Rust.
 
@@ -10,14 +10,24 @@ Tamiz is a desktop app for building statistical analyses by connecting data, var
 
 | Platform | Portable package | After extracting the entire archive |
 | --- | --- | --- |
-| Windows x64 | [Download ZIP](https://github.com/danielpereztr/tamiz/releases/download/0.0.2/Tamiz-0.0.2-windows-x86_64.zip) | Open `Tamiz.exe`. |
-| Linux x86-64 | [Download tar.gz](https://github.com/danielpereztr/tamiz/releases/download/0.0.2/Tamiz-0.0.2-linux-x86_64.tar.gz) | Open a terminal in the extracted folder and run `./Tamiz`. |
+| Windows x64 | [Download ZIP](https://github.com/danielpereztr/tamiz/releases/download/0.0.3/Tamiz-0.0.3-windows-x86_64.zip) | Open `Tamiz.exe`. |
+| Linux x86-64 | [Download tar.gz](https://github.com/danielpereztr/tamiz/releases/download/0.0.3/Tamiz-0.0.3-linux-x86_64.tar.gz) | Open a terminal in the extracted folder and run `./Tamiz`. |
 
 Keep the **ejemplos** folder next to the executable. Choose **English** on the welcome screen to switch from Spanish. Both builds require OpenGL. The Linux build targets recent systems with glibc 2.39 or later. We tested the Windows build under Wine. Native Windows testing is still pending.
 
+## Connections and neural networks
+
+Select **Dark mode** on the welcome screen or under **More**. Drag an original variable and a transformed variable to X and Y in either order. Branches that preserve the same source rows can be aligned without a key. Independently filtered branches need a common key that uniquely identifies each observation.
+
+![Regression using a transformed outcome in dark mode](docs/screenshots/ramas-dark.png)
+
+Click **×** beside an input in the model inspector to disconnect it. Add a separate node to try a different model. Under **Neural network → Weights and biases**, select a layer to explore its neurons. Expand **Standardization** to see the scales. **Explanation** describes how to interpret the weights.
+
+![Weights and biases for the second hidden layer](docs/screenshots/red-pesos.png)
+
 ## Try it in one minute
 
-1. Open **How does filtering change the mean?** Each correct answer earns two points. The five rows give 2, 4, missing, 6 and 8 points.
+1. Expand **Examples** and select **How does filtering change the mean?** Each correct answer earns two points. The five rows give 2, 4, missing, 6 and 8 points.
 2. Select the filter. With a threshold of 4, the lower branch averages 4, 6 and 8. The result is **6**. The upper branch still averages all four observed scores, giving **5**.
 3. Set the threshold to 6. The lower mean becomes **7**. Click **See why they were excluded** to distinguish a missing score from one below the threshold.
 4. Try 10. No rows qualify, so the mean is undefined. Restore the threshold or press **Ctrl+Z**.
@@ -46,7 +56,7 @@ For two filtered branches, match observations using a shared unique numeric key,
 
 ## Hypothesis tests
 
-Open **Hypothesis test** on the welcome screen or load [contrastes.tamiz](ejemplos/contrastes.tamiz). Compare two independent groups with Welch’s t-test, two measurements per person with a paired t-test, or binary outcomes with Fisher’s exact test. Select a node and choose **Explanation** to review its assumptions.
+On the welcome screen, choose **Examples → Hypothesis test** or load [contrastes.tamiz](ejemplos/contrastes.tamiz). Compare two independent groups with Welch’s t-test, two measurements per person with a paired t-test, or binary outcomes with Fisher’s exact test. Select a node and choose **Explanation** to review its assumptions.
 
 The same node supports 17 tests for means, proportions, categorical variables, ranks, correlations and variances. Pick the direction and significance level before inspecting results. Intervals are two-sided. The p-values are unadjusted for multiple testing. [Worked example and method details in Spanish](docs/contrastes.md).
 

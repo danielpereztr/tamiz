@@ -12,10 +12,10 @@ mod campana;
 mod grupos;
 pub fn color(k: TestKind) -> egui::Color32 {
     match k {
-        OneT | PairedT | Welch | Student | Anova => tema::ACENTO_HOVER,
-        Binomial | Proportions | ChiSquare | Fisher | McNemar => tema::CAT_FILTRAR,
-        Pearson | Spearman | MannWhitney | Wilcoxon | KruskalWallis => tema::CAT_TRANSFORMAR,
-        Variance | VarianceRatio => tema::CAT_RESUMIR,
+        OneT | PairedT | Welch | Student | Anova => tema::acento_hover(),
+        Binomial | Proportions | ChiSquare | Fisher | McNemar => tema::cat_filtrar(),
+        Pearson | Spearman | MannWhitney | Wilcoxon | KruskalWallis => tema::cat_transformar(),
+        Variance | VarianceRatio => tema::cat_resumir(),
     }
 }
 pub fn nombre(k: TestKind) -> &'static str {
@@ -380,7 +380,7 @@ pub fn panel(
         });
         if invalid {
             ui.colored_label(
-                tema::ERROR,
+                tema::error(),
                 match k {
                     Binomial => lang(
                         "Introduce una probabilidad entre 0 y 1.",
@@ -452,7 +452,7 @@ pub fn panel(
             || (matches!(k, KruskalWallis | MannWhitney) && r.groups.iter().any(|g| g.1 < 5))
         {
             ui.colored_label(
-                tema::ERROR,
+                tema::error(),
                 lang(
                     "Muestra pequeña. El valor p es aproximado.",
                     "Small sample. The p-value is approximate.",
@@ -460,7 +460,7 @@ pub fn panel(
             );
         }
         if r.sparse {
-            ui.colored_label(tema::AVISO,lang("Recuentos pequeños. La aproximación puede fallar. En tablas 2 × 2 independientes, usa Fisher.","Small counts. The approximation may be unreliable. Use Fisher for independent 2 × 2 tables."));
+            ui.colored_label(tema::aviso(),lang("Recuentos pequeños. La aproximación puede fallar. En tablas 2 × 2 independientes, usa Fisher.","Small counts. The approximation may be unreliable. Use Fisher for independent 2 × 2 tables."));
         }
         if let Some(table) = &r.contingency {
             ui.label(tema::meta(format!("{} × {}", q.x, q.y)));
@@ -547,10 +547,10 @@ pub fn panel(
                     };
                     let pen = ui.painter();
                     let dy = egui::vec2(0., 10.);
-                    pen.line_segment([at(lo), at(hi)], (1., tema::BORDE));
-                    pen.line_segment([at(l), at(h)], (4., tema::ACENTO));
-                    pen.line_segment([at(null) - dy, at(null) + dy], (2., tema::TEXTO));
-                    pen.circle_filled(at(e), 5., tema::ACENTO);
+                    pen.line_segment([at(lo), at(hi)], (1., tema::borde()));
+                    pen.line_segment([at(l), at(h)], (4., tema::acento()));
+                    pen.line_segment([at(null) - dy, at(null) + dy], (2., tema::texto()));
+                    pen.circle_filled(at(e), 5., tema::acento());
                 }
                 ui.label(tema::meta(format!(
                     "{} {:.0} %   [{}, {}]   | H₀",
@@ -800,9 +800,9 @@ pub fn grafico(ui: &mut Ui, id: &str, q: &Hypothesis, r: &vs_contract::TestRepor
             };
             ui.label(
                 egui::RichText::new(format!("{}   ·   {text}", p(r.p))).color(if small {
-                    tema::AVISO
+                    tema::aviso()
                 } else {
-                    tema::TEXTO
+                    tema::texto()
                 }),
             );
             let height = (ui.available_height() - 42.).clamp(108., 190.);
@@ -832,7 +832,7 @@ pub fn grafico(ui: &mut Ui, id: &str, q: &Hypothesis, r: &vs_contract::TestRepor
                         cell.painter().vline(
                             top.x - 12.,
                             top.y..=top.y + height + 18.,
-                            (1., tema::SEPARADOR),
+                            (1., tema::separador()),
                         );
                     }
                 }
@@ -896,7 +896,7 @@ fn datos(
     use vs_contract::TestPlot;
     let k = q.kind;
     let width = ui.available_width();
-    let blue = tema::ACENTO;
+    let blue = tema::acento();
     let teal = egui::Color32::from_rgb(0, 122, 125);
     match &r.plot {
         Some(TestPlot::Groups {
@@ -934,7 +934,7 @@ fn datos(
                         Align2::CENTER_BOTTOM,
                         n.to_string(),
                         FontId::proportional(11.),
-                        tema::TEXTO,
+                        tema::texto(),
                     );
                 }
                 if res.hover_pos().is_some_and(|p| bar.contains(p)) {
@@ -947,14 +947,14 @@ fn datos(
                 let x = rect.left() + rect.width() * ((q.null - lo) / (hi - lo)) as f32;
                 pen.line_segment(
                     [pos2(x, rect.top()), pos2(x, rect.bottom())],
-                    (2., tema::TEXTO),
+                    (2., tema::texto()),
                 );
                 pen.text(
                     pos2(x.clamp(rect.left() + 12., rect.right() - 12.), rect.top()),
                     Align2::CENTER_BOTTOM,
                     "H₀",
                     FontId::proportional(11.),
-                    tema::TEXTO,
+                    tema::texto(),
                 );
             }
             for (xy, align, num) in [
@@ -966,7 +966,7 @@ fn datos(
                     align,
                     f.numero(num),
                     FontId::proportional(11.),
-                    tema::TENUE,
+                    tema::tenue(),
                 );
             }
         }
@@ -991,7 +991,7 @@ fn datos(
                 let y = rect.top() + rect.height() * t;
                 pen.line_segment(
                     [pos2(rect.left(), y), pos2(rect.right(), y)],
-                    (1., tema::BORDE),
+                    (1., tema::borde()),
                 );
             }
             for (v, at, align) in [
@@ -1009,7 +1009,7 @@ fn datos(
                     align,
                     f.compacto(v),
                     FontId::proportional(12.),
-                    tema::TENUE,
+                    tema::tenue(),
                 );
             }
             let mut tip = None;
@@ -1094,7 +1094,7 @@ fn datos(
                         + rect.width()
                             * ((value - low) / (high - low).max(f64::MIN_POSITIVE)) as f32
                 };
-                pen.rect_filled(rect, 3., tema::PANEL_HUNDIDO);
+                pen.rect_filled(rect, 3., tema::panel_hundido());
                 pen.rect_filled(
                     Rect::from_two_pos(pos2(at(0.), rect.top()), pos2(at(*v), rect.bottom())),
                     3.,
@@ -1109,14 +1109,14 @@ fn datos(
                     Align2::LEFT_CENTER,
                     name,
                     FontId::proportional(13.),
-                    tema::TEXTO,
+                    tema::texto(),
                 );
                 pen.text(
                     area.right_center(),
                     Align2::RIGHT_CENTER,
                     f.compacto(*v),
                     FontId::proportional(13.),
-                    tema::TEXTO,
+                    tema::texto(),
                 );
                 res.on_hover_text(format!("{name} · {}", f.numero(*v)));
             }

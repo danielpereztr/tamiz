@@ -104,9 +104,10 @@ impl Grafico {
             if let Some(c) = regla {
                 ui.horizontal_wrapped(|ui| {
                     let (marca, _) = ui.allocate_exact_size(vec2(10., 12.), egui::Sense::hover());
-                    ui.painter().circle_filled(marca.center(), 4., tema::ACENTO);
-                    ui.colored_label(tema::ACENTO, crate::textos::tr("Incluida"));
-                    ui.colored_label(tema::AVISO, crate::textos::tr("× Excluida"));
+                    ui.painter()
+                        .circle_filled(marca.center(), 4., tema::acento());
+                    ui.colored_label(tema::acento(), crate::textos::tr("Incluida"));
+                    ui.colored_label(tema::aviso(), crate::textos::tr("× Excluida"));
                     ui.label(crate::catalogo::texto_condicion(&p.columns[self.y], c, f));
                 });
             }
@@ -169,7 +170,7 @@ impl Grafico {
                         f.numero(v)
                     },
                     FontId::monospace(11.),
-                    tema::TEXTO_SUAVE,
+                    tema::texto_suave(),
                 );
             };
             let divisiones = if plot.height() > 120. { 4 } else { 1 };
@@ -177,7 +178,7 @@ impl Grafico {
                 let t = i as f64 / divisiones as f64;
                 let y = plot.bottom() - plot.height() * t as f32;
                 if ymin != ymax {
-                    painter.hline(plot.x_range(), y, Stroke::new(1., tema::BORDE));
+                    painter.hline(plot.x_range(), y, Stroke::new(1., tema::borde()));
                     label(
                         pos2(plot.left() - 6., y),
                         Align2::RIGHT_CENTER,
@@ -205,7 +206,7 @@ impl Grafico {
             let umbral = |valor: f64| {
                 if (ymin..=ymax).contains(&valor) {
                     let y = plot.bottom() - plot.height() * normalizar(valor, ymin, ymax);
-                    painter.hline(plot.x_range(), y, Stroke::new(1.5, tema::AVISO));
+                    painter.hline(plot.x_range(), y, Stroke::new(1.5, tema::aviso()));
                 }
             };
             match regla {
@@ -231,14 +232,16 @@ impl Grafico {
                 }
                 if regla.is_some_and(|c| c.evaluar(Some(y)) == Some(false)) {
                     for delta in [vec2(4., 4.), vec2(4., -4.)] {
-                        painter
-                            .line_segment([pos - delta, pos + delta], Stroke::new(2., tema::AVISO));
+                        painter.line_segment(
+                            [pos - delta, pos + delta],
+                            Stroke::new(2., tema::aviso()),
+                        );
                     }
                 } else {
-                    painter.circle_filled(pos, 4., tema::ACENTO);
+                    painter.circle_filled(pos, 4., tema::acento());
                 }
                 if self.fila == Some(id) {
-                    painter.circle_stroke(pos, 8., Stroke::new(2., tema::AVISO));
+                    painter.circle_stroke(pos, 8., Stroke::new(2., tema::aviso()));
                 }
             }
             if response.clicked() && cerca.is_some() {

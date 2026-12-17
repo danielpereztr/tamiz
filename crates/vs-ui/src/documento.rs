@@ -656,6 +656,34 @@ impl Documento {
     }
 
     /// Cadena desde la fuente hasta `id`, incluido.
+    pub fn mismas_filas(&self, a: &str, b: &str) -> bool {
+        let base = |id: &str| {
+            self.ancestros(id).into_iter().rev().find(|id| {
+                self.paso(id).is_some_and(|p| {
+                    !matches!(
+                        p.op,
+                        Operacion::Calcular { .. }
+                            | Operacion::Tabla {
+                                modo: c::Shape::Select | c::Shape::Assemble,
+                                ..
+                            }
+                    )
+                })
+            })
+        };
+        base(a).is_some_and(|root| {
+            base(b).as_ref() == Some(&root)
+                && !self.ancestros(&root).iter().any(|id| {
+                    matches!(
+                        self.paso(id).map(|p| &p.op),
+                        Some(Operacion::Tabla {
+                            modo: c::Shape::Long,
+                            ..
+                        })
+                    )
+                })
+        })
+    }
     pub fn ancestros(&self, id: &str) -> Vec<PasoId> {
         let mut cadena = Vec::new();
         let mut actual = self.paso(id);
@@ -843,7 +871,7 @@ impl Documento {
             let p = &mut self.pasos[i];
             if let Some(primary) = p.op.enlace() {
                 for link in p.enlaces.values_mut() {
-                    if link.origen == primary.origen {
+                    if link.origen == primary.origen && link.clave != c::SOURCE_ROW_KEY {
                         link.unidad.clone_from(&primary.unidad);
                         link.clave.clone_from(&primary.clave);
                     }

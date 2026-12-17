@@ -194,7 +194,7 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
         )));
     } else {
         ui.horizontal_wrapped(|ui| {
-            iconos::en_linea(ui, Icono::Flecha, tema::TEXTO_SUAVE);
+            iconos::en_linea(ui, Icono::Flecha, tema::texto_suave());
             ui.label(tema::meta(texto_destino(app, destino.as_ref())));
         });
     }
@@ -378,7 +378,7 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
             }
             if !alguna {
                 ui.add_space(12.0);
-                ui.label(RichText::new(t("biblioteca.sin_resultados")).color(tema::TEXTO_SUAVE));
+                ui.label(RichText::new(t("biblioteca.sin_resultados")).color(tema::texto_suave()));
             }
         });
     app.biblioteca = estado;
@@ -415,14 +415,14 @@ fn fila_panel(
             ui.vertical(|ui| {
                 ui.set_width((ui.available_width() - 72.0).max(60.0));
                 ui.label(RichText::new(nombre).size(14.5).color(if motivo.is_none() {
-                    tema::TEXTO
+                    tema::texto()
                 } else {
-                    tema::TEXTO_SUAVE
+                    tema::texto_suave()
                 }));
                 ui.label(tema::meta(catalogo::campo(spec.id, "resumen")));
                 if let Some(m) = motivo {
                     ui.horizontal_wrapped(|ui| {
-                        iconos::en_linea(ui, Icono::Info, tema::TEXTO_SUAVE);
+                        iconos::en_linea(ui, Icono::Info, tema::texto_suave());
                         ui.label(tema::meta(m).italics());
                     });
                 }
@@ -458,7 +458,7 @@ fn fila_panel(
         ui.painter().rect_filled(
             r.response.rect,
             8.0,
-            tema::ACENTO_SUAVE.gamma_multiply(0.55),
+            tema::acento_suave().gamma_multiply(0.55),
         );
     }
     // Nombre accesible del conjunto: nombre y resumen.
@@ -478,7 +478,7 @@ pub fn icono_operacion(ui: &mut Ui, spec: &c::OperationSpec, lado: f32, activo: 
     let color = if activo {
         tema::color_operacion(spec.id, spec.category)
     } else {
-        tema::TENUE
+        tema::tenue()
     };
     ui.painter().rect_filled(r, lado * 0.26, tema::tinte(color));
     iconos::pintar(
@@ -606,7 +606,7 @@ pub fn mostrar_paleta(app: &mut App, ctx: &egui::Context) {
                 ui.add_space(4.0);
                 if total == 0 {
                     ui.label(
-                        RichText::new(t("biblioteca.sin_resultados")).color(tema::TEXTO_SUAVE),
+                        RichText::new(t("biblioteca.sin_resultados")).color(tema::texto_suave()),
                     );
                 }
                 egui::ScrollArea::vertical()
@@ -685,7 +685,7 @@ fn fila_paleta(
     let mut accion = None;
     let marco = egui::Frame::new()
         .fill(if activa {
-            tema::ACENTO_SUAVE
+            tema::acento_suave()
         } else {
             egui::Color32::TRANSPARENT
         })
@@ -699,9 +699,9 @@ fn fila_paleta(
             ui.vertical(|ui| {
                 ui.set_width((ui.available_width() - 36.0).max(60.0));
                 ui.label(RichText::new(nombre).color(if motivo.is_none() {
-                    tema::TEXTO
+                    tema::texto()
                 } else {
-                    tema::TEXTO_SUAVE
+                    tema::texto_suave()
                 }));
                 ui.label(tema::meta(
                     motivo.unwrap_or(catalogo::campo(spec.id, "resumen")),

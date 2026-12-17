@@ -310,7 +310,18 @@ pub struct MulticlassReport {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Network {
+    pub inputs: Vec<String>,
+    /// Each layer lists neurons, each with its incoming weights and bias.
+    pub layers: Vec<Vec<(Vec<f64>, f64)>>,
+    pub scaling: Vec<[f64; 2]>,
+    pub output: [f64; 2],
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ModelReport {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub network: Option<Network>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub multiclass: Option<MulticlassReport>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

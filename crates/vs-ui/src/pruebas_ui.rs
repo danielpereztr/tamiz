@@ -995,10 +995,11 @@ fn modelos_desde_calcular() {
     let (mut h, _) = banco((1440.0, 900.0));
     abrir_scores_con_raton(&mut h);
     anadir(&mut h, "Tabla de datos", "Calcular columna");
-    let calculo = h.state().sel.clone();
-    h.get_by_role_and_label(egui::accesskit::Role::Button, "Regresión lineal")
-        .click();
-    pasos(&mut h, 5);
+    assert!(h.query_by_label("Transformar o predecir").is_none());
+    let id = h.state().sel.clone().unwrap();
+    h.state_mut()
+        .crear_paso(&crate::app::Destino::Despues(id), "linear");
+    pasos(&mut h, 6);
     assert!(
         h.state()
             .doc
@@ -1006,16 +1007,6 @@ fn modelos_desde_calcular() {
             .unwrap()
             .pendiente()
     );
-    h.state_mut().seleccionar(calculo);
-    pasos(&mut h, 5);
-    h.get_by_role_and_label(egui::accesskit::Role::Button, "Regresión logística")
-        .click();
-    pasos(&mut h, 5);
-    assert!(h.query_by_label("OBJETIVO Y").is_some());
-    h.get_by_role_and_label(egui::accesskit::Role::Button, "Red neuronal")
-        .click();
-    pasos(&mut h, 5);
-    assert!(h.query_by_label_contains("neuronas tanh").is_some());
     captura(&mut h, "modelo-configuracion");
 }
 
@@ -1047,11 +1038,28 @@ fn prediccion_con_motor_real() {
     h.get_by_label("Anterior").click();
     pasos(&mut h, 5);
     assert_eq!(h.state().pagina, 0);
-    anadir(&mut h, "Tabla de datos", "Calcular columna");
-    h.get_by_role_and_label(egui::accesskit::Role::Button, "Regresión logística")
-        .click();
-    pasos(&mut h, 6);
-    elegir(&mut h, "Columna practicas", "aprobado");
+    let crear = |h: &mut Harness<'_, App>, op| {
+        let app = h.state_mut();
+        let mut id = String::new();
+        app.editar(|d| {
+            let fuente = d.fuente().unwrap().id.clone();
+            id = d.modelo_vacio(op);
+            let paso = d.paso_mut(&id).unwrap();
+            paso.entrada = Some(fuente);
+            if let crate::documento::Operacion::Calcular {
+                columna,
+                operando: crate::documento::Operando::Modelo { objetivo, .. },
+                ..
+            } = &mut paso.op
+            {
+                *columna = "horas".into();
+                *objetivo = "aprobado".into();
+            }
+        });
+        app.seleccionar(Some(id));
+        pasos(h, 10);
+    };
+    crear(&mut h, c::Arithmetic::Logistic { threshold: 50 });
     h.get_by_label_contains("Otras entradas").click();
     pasos(&mut h, 8);
     h.get_by_role_and_label(egui::accesskit::Role::CheckBox, "practicas")
@@ -1064,12 +1072,28 @@ fn prediccion_con_motor_real() {
     };
     assert_eq!(report.confusion, Some([[16, 3], [1, 12]]));
     captura(&mut h, "clasificacion-real");
-    h.get_by_role_and_label(egui::accesskit::Role::Button, "Red neuronal")
-        .click();
+    crear(
+        &mut h,
+        c::Arithmetic::Neural {
+            hidden: 6,
+            epochs: 150,
+        },
+    );
+    h.get_by_label_contains("Otras entradas").click();
     pasos(&mut h, 6);
+    h.get_by_role_and_label(egui::accesskit::Role::CheckBox, "practicas")
+        .click();
+    pasos(&mut h, 8);
     h.get_by_label("Segunda capa oculta").click();
     pasos(&mut h, 5);
+    h.get_by_label("Editar X e Y").click();
+    pasos(&mut h, 8);
     elegir(&mut h, "Columna aprobado", "curva");
+    h.get_by_label("Editar X e Y").click();
+    pasos(&mut h, 6);
+    h.get_by_label_contains("Otras entradas").click();
+    h.state_mut().encuadrar = true;
+    pasos(&mut h, 8);
     let deadline = std::time::Instant::now() + Duration::from_secs(8);
     loop {
         h.step();
@@ -1083,7 +1107,13 @@ fn prediccion_con_motor_real() {
         assert!(std::time::Instant::now() < deadline);
     }
     pasos(&mut h, 4);
+    h.get_by_label("Pesos y sesgos");
+    h.get_by_label("Oculta 2").click();
+    pasos(&mut h, 6);
     captura(&mut h, "red-real");
+    h.get_by_label("X · horas  ×").click();
+    pasos(&mut h, 6);
+    h.get_by_label("X · practicas  ×");
 }
 
 #[test]
@@ -2195,6 +2225,13 @@ fn idiomas_y_version() {
     pasos(&mut h, 5);
     h.get_by_label("Open Excel, CSV or project");
     captura(&mut h, "welcome");
+    h.get_by_label("Dark mode").click();
+    pasos(&mut h, 6);
+    captura(&mut h, "dark-welcome");
+    h.get_by_label("Examples").click();
+    pasos(&mut h, 8);
+    h.get_by_label("Light mode").click();
+    pasos(&mut h, 6);
     h.get_by_label("About Tamiz").click();
     pasos(&mut h, 6);
     h.get_by_label("Developed by Daniel Pérez-Troncoso");
@@ -2599,4 +2636,71 @@ fn expandir_variables_y_contrastes() {
     clic_lienzo(&mut h, "Mostrar menos");
     pasos(&mut h, 5);
     h.get_by_label("X · var13");
+}
+
+#[test]
+fn ramas_log_y_original() {
+    use crate::{app::Destino, documento::Operacion};
+    for (sibling, reverse) in [(true, false), (false, false), (false, true)] {
+        let motor = vs_engine::LocalEngine::new(Arc::new(|| {})).unwrap();
+        let mut app = App::nueva(Box::new(motor), Opciones::default());
+        app.sesion.agrupar = Duration::ZERO;
+        let mut h = Harness::builder()
+            .with_size(egui::vec2(1660., 1000.))
+            .with_context_setup(tema::aplicar)
+            .build_ui_state(|ui, a: &mut App| a.mostrar(ui), app);
+        pasos(&mut h, 5);
+        abrir_con_raton(
+            &mut h,
+            concat!(env!("CARGO_MANIFEST_DIR"), "/../../ejemplos/prediccion.csv"),
+        );
+        anadir(&mut h, "Tabla de datos", "Elegir variables");
+        let select = h.state().sel.clone().unwrap();
+        let source = h.state().doc.fuente().unwrap().id.clone();
+        h.state_mut().crear_paso(
+            &Destino::Despues(if sibling { source } else { select.clone() }),
+            "derive",
+        );
+        let log = h.state().sel.clone().unwrap();
+        h.state_mut().editar(|d| {
+            if let Operacion::Calcular {
+                columna,
+                nombre,
+                operador,
+                ..
+            } = &mut d.paso_mut(&log).unwrap().op
+            {
+                *columna = "nota".into();
+                *nombre = "log(nota)".into();
+                *operador = c::Arithmetic::Log;
+            }
+        });
+        h.state_mut().crear_paso(&Destino::Despues(log), "linear");
+        let id = h.state().sel.clone().unwrap();
+        pasos(&mut h, 14);
+        let mut edges = [("log(nota)", "Y · Predicha"), ("horas", "X · Predictoras")];
+        if reverse {
+            edges.reverse();
+        }
+        for (col, role) in edges {
+            let tr = h.state().transformacion_lienzo;
+            let a = tr * h.get_by_label(&format!("Conectar {col}")).rect().center();
+            let b = tr * h.get_by_label_contains(role).rect().center();
+            arrastrar(&mut h, a, b);
+            pasos(&mut h, 8);
+        }
+        let app = h.state();
+        assert!(
+            matches!(app.estado(&id), EstadoPaso::Vigente(c::Step::Model { .. })),
+            "{:?} {:?}",
+            app.doc.paso(&id),
+            app.estado(&id)
+        );
+        if reverse {
+            tema::alternar(&h.ctx);
+            pasos(&mut h, 8);
+            captura(&mut h, "ramas-dark");
+            tema::alternar(&h.ctx);
+        }
+    }
 }

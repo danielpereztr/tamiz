@@ -1,6 +1,6 @@
 # Contrastes de hipótesis
 
-Abre **Contraste de hipótesis** en la pantalla inicial y pulsa **Abrir proyecto**. También puedes abrir [contrastes.tamiz](../ejemplos/contrastes.tamiz) o empezar desde [los 13 registros originales](../ejemplos/contrastes.csv). Los datos son ficticios.
+Abre **Ejemplos → Contraste de hipótesis** en la pantalla inicial y pulsa **Abrir proyecto**. También puedes abrir [contrastes.tamiz](../ejemplos/contrastes.tamiz) o empezar desde [los 13 registros originales](../ejemplos/contrastes.csv). Los datos son ficticios.
 
 ![Tres contrastes sobre la misma tabla. Welch compara las medias de A y B.](screenshots/contrastes.png)
 

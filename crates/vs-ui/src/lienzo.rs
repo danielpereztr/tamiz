@@ -113,12 +113,12 @@ fn entradas(op: &Operacion) -> Vec<(&'static str, &str, Color32)> {
             ..
         } => {
             vec![
-                (crate::textos::tr("X · Predictoras"), columna, X),
-                (crate::textos::tr("Y · Predicha"), objetivo, Y),
+                (crate::textos::tr("X · Predictoras"), columna, tema::tono(X)),
+                (crate::textos::tr("Y · Predicha"), objetivo, tema::tono(Y)),
             ]
         }
         Operacion::Contraste(q) => {
-            let mut v = vec![("X", q.x.as_str(), X)];
+            let mut v = vec![("X", q.x.as_str(), tema::tono(X))];
             if !q.kind.single() {
                 v.push((
                     if q.kind.grouped() {
@@ -127,13 +127,13 @@ fn entradas(op: &Operacion) -> Vec<(&'static str, &str, Color32)> {
                         "Y"
                     },
                     &q.y,
-                    Y,
+                    tema::tono(Y),
                 ))
             }
             v
         }
-        Operacion::Par { x, y, .. } => vec![("X", x, X), ("Y", y, Y)],
-        Operacion::Resumir { columna, .. } => vec![("Variable", columna, X)],
+        Operacion::Par { x, y, .. } => vec![("X", x, tema::tono(X)), ("Y", y, tema::tono(Y))],
+        Operacion::Resumir { columna, .. } => vec![("Variable", columna, tema::tono(X))],
         _ => vec![],
     }
 }
@@ -472,7 +472,7 @@ let origen = ruta.iter().rev().find_map(|pid| {
                             curva.push(fin);
                             ui.painter().add(egui::Shape::line(
                                 curva,
-                                Stroke::new(1.6, Color32::from_rgb(0, 116, 132)),
+                                Stroke::new(1.6, crate::tema::tono(Color32::from_rgb(0, 116, 132))),
                             ));
                         } else {
                             conexion(ui, inicio, fin, true, false);
@@ -495,15 +495,14 @@ let origen = ruta.iter().rev().find_map(|pid| {
                     ..
                 } = &paso.op
                 {
-                    cables.extend(extras.iter().map(|v| (0, v.as_str(), X)));
+                    cables.extend(extras.iter().map(|v| (0, v.as_str(), tema::tono(X))));
                 }
                 for (i, nombre, color) in cables {
                     if nombre.is_empty() {
                         continue;
                     }
                     let fin = pos2(b[0], b[1] + base(&paso.op) + (i as f32 + 0.5) * FILA);
-                    let (pe, a, nombre) = if i == 0
-                        && let Some(e) = paso.enlaces.get(nombre).or_else(||paso.op.enlace().filter(|_| matches!(&paso.op,Operacion::Calcular{columna,..} if columna==nombre)))
+                    let (pe, a, nombre) = if let Some(e) = paso.enlaces.get(nombre).or_else(||paso.op.enlace().filter(|_| matches!(&paso.op,Operacion::Calcular{columna,..} if columna==nombre)))
                     {
                         let (Some(p), Some(pos)) =
                             (app.doc.paso(&e.origen), app.disp.posiciones.get(&e.origen))
@@ -538,12 +537,12 @@ let origen = ruta.iter().rev().find_map(|pid| {
                 let cerca = ui.rect_contains_pointer(zona.expand(16.0));
                 if cerca || r.has_focus() {
                     let color = if r.hovered() || r.has_focus() {
-                        tema::ACENTO
+                        tema::acento()
                     } else {
-                        tema::TEXTO_SUAVE
+                        tema::texto_suave()
                     };
                     ui.painter()
-                        .circle(medio, 10.0, Color32::WHITE, Stroke::new(1.2, color));
+                        .circle(medio, 10.0, tema::panel(), Stroke::new(1.2, color));
                     iconos::pintar(
                         ui.painter(),
                         Rect::from_center_size(medio, Vec2::splat(13.0)),
@@ -552,7 +551,7 @@ let origen = ruta.iter().rev().find_map(|pid| {
                     );
                     if r.has_focus() {
                         ui.painter()
-                            .circle_stroke(medio, 13.0, Stroke::new(2.0, tema::FOCO));
+                            .circle_stroke(medio, 13.0, Stroke::new(2.0, tema::foco()));
                     }
                 }
                 r.widget_info(|| {
@@ -741,6 +740,49 @@ let origen = ruta.iter().rev().find_map(|pid| {
                 app.seleccionar(Some(id));
                 return;
             };
+            if app.doc.mismas_filas(&anterior, &origen) {
+                let mut nombre = variable.clone();
+                let mut n = 2;
+                let existentes = app.doc.columnas_salida(&id);
+                while existentes.contains(&nombre) || paso.enlaces.contains_key(&nombre) {
+                    nombre = format!("{variable}_{n}");
+                    n += 1;
+                }
+                app.editar(|doc| {
+                    let p = doc.paso_mut(&id).unwrap();
+                    match &mut p.op {
+                        Operacion::Calcular {
+                            columna,
+                            operando:
+                                Operando::Modelo {
+                                    objetivo, extras, ..
+                                },
+                            ..
+                        } => {
+                            if i == 1 {
+                                *objetivo = nombre.clone()
+                            } else if columna.is_empty() {
+                                *columna = nombre.clone()
+                            } else {
+                                extras.push(nombre.clone())
+                            }
+                        }
+                        Operacion::Tabla { columnas, .. } => columnas.push(nombre.clone()),
+                        _ => return,
+                    }
+                    p.enlaces.insert(
+                        nombre,
+                        crate::documento::Enlace {
+                            origen,
+                            variable,
+                            clave: c::SOURCE_ROW_KEY.into(),
+                            unidad: None,
+                        },
+                    );
+                });
+                app.seleccionar(Some(id));
+                return;
+            }
             let (destino, origen, variable, nueva_y) = if i == 1 {
                 let Operacion::Calcular {
                     columna,
@@ -962,7 +1004,7 @@ fn rejilla(ui: &Ui, r: Rect) {
     }
     for x in x0..=x1 {
         for y in y0..=y1 {
-            painter.circle_filled(pos2(x as f32 * paso, y as f32 * paso), 1.0, tema::REJILLA);
+            painter.circle_filled(pos2(x as f32 * paso, y as f32 * paso), 1.0, tema::rejilla());
         }
     }
 }
@@ -970,11 +1012,11 @@ fn rejilla(ui: &Ui, r: Rect) {
 fn conexion(ui: &Ui, desde: Pos2, hasta: Pos2, activa: bool, atenuada: bool) {
     let dx = ((hasta.x - desde.x) * 0.5).abs().max(40.0);
     let color = if activa {
-        tema::ACENTO
+        tema::acento()
     } else if atenuada {
-        tema::BORDE_FUERTE
+        tema::borde_fuerte()
     } else {
-        tema::TENUE
+        tema::tenue()
     };
     let ancho = if activa { 2.6 } else { 1.6 };
     ui.painter().add(CubicBezierShape::from_points_stroke(
@@ -1155,13 +1197,13 @@ fn tarjeta(app: &App, ui: &mut Ui, id: &str, seleccionada: bool) -> Option<Accio
         Color32::from_black_alpha(sombra),
     );
     let borde = if seleccionada {
-        Stroke::new(2.0, tema::ACENTO)
+        Stroke::new(2.0, tema::acento())
     } else if r.hovered() {
-        Stroke::new(1.0, tema::BORDE_FUERTE)
+        Stroke::new(1.0, tema::borde_fuerte())
     } else {
-        Stroke::new(1.0, tema::BORDE)
+        Stroke::new(1.0, tema::borde())
     };
-    painter.rect(rect, 11.0, Color32::WHITE, borde, StrokeKind::Inside);
+    painter.rect(rect, 11.0, tema::panel(), borde, StrokeKind::Inside);
     if r.has_focus() {
         tema::anillo_foco(painter, rect.expand(3.0), 14.0);
     }
@@ -1221,7 +1263,11 @@ fn tarjeta(app: &App, ui: &mut Ui, id: &str, seleccionada: bool) -> Option<Accio
         let (cifra, n) = step
             .and_then(|s| cifra_resultado(app, s))
             .map_or(("—".to_owned(), None), |(c, n)| (c, Some(n)));
-        let color_cifra = if vigente { tema::TEXTO } else { tema::TENUE };
+        let color_cifra = if vigente {
+            tema::texto()
+        } else {
+            tema::tenue()
+        };
         let tam_cifra = if cifra.chars().count() > 9 {
             22.0
         } else {
@@ -1237,7 +1283,7 @@ fn tarjeta(app: &App, ui: &mut Ui, id: &str, seleccionada: bool) -> Option<Accio
             let y = pos_cifra.y + alto_cifra / 2.0;
             painter.line_segment(
                 [pos2(pos_cifra.x, y), pos2(pos_cifra.x + ancho_cifra, y)],
-                Stroke::new(1.5, tema::AVISO),
+                Stroke::new(1.5, tema::aviso()),
             );
         }
         texto_recortado(
@@ -1248,7 +1294,7 @@ fn tarjeta(app: &App, ui: &mut Ui, id: &str, seleccionada: bool) -> Option<Accio
             ),
             unidad,
             14.0,
-            tema::TEXTO_SUAVE,
+            tema::texto_suave(),
             (rect.right() - 12.0 - pos_cifra.x - ancho_cifra - 8.0).max(0.0),
         );
         let meta = match n {
@@ -1265,7 +1311,7 @@ fn tarjeta(app: &App, ui: &mut Ui, id: &str, seleccionada: bool) -> Option<Accio
             pos2(rect.left() + 14.0, rect.bottom() - 18.0),
             &linea,
             tema::fuente(tema::META).size,
-            tema::TEXTO_SUAVE,
+            tema::texto_suave(),
             rect.width() - 28.0,
         );
     } else {
@@ -1299,7 +1345,7 @@ fn tarjeta(app: &App, ui: &mut Ui, id: &str, seleccionada: bool) -> Option<Accio
             pos2(cuadro.right() + 10.0, cuadro.center().y),
             &titulo,
             tema::fuente(tema::TITULO).size - 1.0,
-            tema::TEXTO,
+            tema::texto(),
             rect.right() - cuadro.right() - 22.0 - badge_ancho,
         );
         texto_recortado_fuente(
@@ -1307,7 +1353,7 @@ fn tarjeta(app: &App, ui: &mut Ui, id: &str, seleccionada: bool) -> Option<Accio
             pos2(rect.left() + 16.0, rect.top() + 54.0),
             &resumen,
             tema::fuente(tema::EXPRESION),
-            tema::TEXTO,
+            tema::texto(),
             rect.width() - 30.0,
         );
         let meta = match &estado {
@@ -1346,9 +1392,9 @@ fn tarjeta(app: &App, ui: &mut Ui, id: &str, seleccionada: bool) -> Option<Accio
             _ => app.dato_clave(id, &estado).unwrap_or_default(),
         };
         let color_meta = if matches!(estado, EstadoPaso::Vigente(_)) {
-            tema::TEXTO_SUAVE
+            tema::texto_suave()
         } else {
-            tema::TENUE
+            tema::tenue()
         };
         let ancho_meta = texto_recortado(
             painter,
@@ -1365,7 +1411,7 @@ fn tarjeta(app: &App, ui: &mut Ui, id: &str, seleccionada: bool) -> Option<Accio
                     pos2(rect.left() + 16.0, y),
                     pos2(rect.left() + 16.0 + ancho_meta, y),
                 ],
-                Stroke::new(1.0, tema::AVISO),
+                Stroke::new(1.0, tema::aviso()),
             );
         }
     }
@@ -1441,7 +1487,10 @@ fn tarjeta(app: &App, ui: &mut Ui, id: &str, seleccionada: bool) -> Option<Accio
         if let Some(v) = soltado::<Variable>(&drop) {
             accion =
                 Some(
-                    if app.doc.ancestros(id).contains(&v.origen) && v.origen != id {
+                    if app.doc.ancestros(id).contains(&v.origen)
+                        && v.origen != id
+                        && app.doc.columnas_entrada(id).contains(&v.nombre)
+                    {
                         AccionLienzo::Variable(id.into(), i, v.nombre.clone())
                     } else if matches!(
                         paso.op,
@@ -1595,8 +1644,8 @@ fn tarjeta(app: &App, ui: &mut Ui, id: &str, seleccionada: bool) -> Option<Accio
         painter.circle(
             pos2(rect.left(), rect.top() + base(&paso.op) / 2.),
             5.0,
-            Color32::WHITE,
-            Stroke::new(1.5, tema::TENUE),
+            tema::panel(),
+            Stroke::new(1.5, tema::tenue()),
         );
     }
     // Puerto de salida: «+» para añadir y arrastre para reconectar.
@@ -1605,12 +1654,12 @@ fn tarjeta(app: &App, ui: &mut Ui, id: &str, seleccionada: bool) -> Option<Accio
         let zona = Rect::from_center_size(centro, Vec2::splat(PUERTO * 2.4));
         let pr = ui.interact(zona, Id::unique(("salida", id)), Sense::click_and_drag());
         let color = if pr.hovered() || pr.has_focus() || seleccionada {
-            tema::ACENTO
+            tema::acento()
         } else {
-            tema::TEXTO_SUAVE
+            tema::texto_suave()
         };
         ui.painter()
-            .circle(centro, PUERTO, Color32::WHITE, Stroke::new(1.6, color));
+            .circle(centro, PUERTO, tema::panel(), Stroke::new(1.6, color));
         iconos::pintar(
             ui.painter(),
             Rect::from_center_size(centro, Vec2::splat(11.0)),
@@ -1619,7 +1668,7 @@ fn tarjeta(app: &App, ui: &mut Ui, id: &str, seleccionada: bool) -> Option<Accio
         );
         if pr.has_focus() {
             ui.painter()
-                .circle_stroke(centro, PUERTO + 3.0, Stroke::new(2.0, tema::FOCO));
+                .circle_stroke(centro, PUERTO + 3.0, Stroke::new(2.0, tema::foco()));
         }
         pr.widget_info(|| {
             WidgetInfo::labeled(
@@ -1761,7 +1810,7 @@ fn lista(app: &mut App, ui: &mut Ui) {
         .auto_shrink([false, false])
         .show(ui, |ui| {
             egui::Frame::new().inner_margin(16).show(ui, |ui| {
-                ui.label(RichText::new(t("lista.ayuda")).color(tema::TEXTO_SUAVE));
+                ui.label(RichText::new(t("lista.ayuda")).color(tema::texto_suave()));
                 ui.add_space(8.0);
                 for (n, (id, nivel)) in app.doc.orden().into_iter().enumerate() {
                     let Some(paso) = app.doc.paso(&id) else {

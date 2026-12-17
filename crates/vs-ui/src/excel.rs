@@ -484,7 +484,7 @@ impl Excel {
             } else if usado.is_none() {
                 ui.label(tr("Esta hoja está vacía."));
             } else if let Err(e) = seleccion {
-                ui.colored_label(tema::ERROR, tr(e));
+                ui.colored_label(tema::error(), tr(e));
             }
             ui.add_space(6.);
             let principal = if self.con_datos {
@@ -495,8 +495,8 @@ impl Excel {
             ui.add_enabled_ui(seleccion.is_ok() && !self.pendiente, |ui| {
                 let agregar = ui
                     .add(
-                        egui::Button::new(RichText::new(principal).color(Color32::WHITE))
-                            .fill(tema::ACENTO)
+                        egui::Button::new(RichText::new(principal).color(crate::tema::panel()))
+                            .fill(tema::acento())
                             .min_size(vec2(ui.available_width(), 36.)),
                     )
                     .clicked();
@@ -511,7 +511,7 @@ impl Excel {
             });
         }
         if let Some(e) = self.error {
-            ui.colored_label(tema::ERROR, tr(e));
+            ui.colored_label(tema::error(), tr(e));
         }
         if ui.button(crate::textos::t("accion.cancelar")).clicked() {
             *cerrar = true;
@@ -628,7 +628,7 @@ impl Excel {
                 let (f, c) = pos(datos.min);
                 let (ff, cc) = pos(datos.max);
                 let painter = ui.painter().with_clip_rect(visible);
-                painter.rect_filled(visible, 0., tema::PANEL);
+                painter.rect_filled(visible, 0., tema::panel());
                 let celda = |fila: u32, col: u32| {
                     Rect::from_min_size(origen + vec2(col as f32 * W, fila as f32 * H), vec2(W, H))
                 };
@@ -649,20 +649,24 @@ impl Excel {
                             r,
                             &v,
                             if titulo {
-                                tema::ACENTO
+                                tema::acento()
                             } else if dentro {
-                                tema::ACENTO_SUAVE
+                                tema::acento_suave()
                             } else {
-                                tema::PANEL
+                                tema::panel()
                             },
-                            if titulo { Color32::WHITE } else { tema::TEXTO },
+                            if titulo {
+                                crate::tema::panel()
+                            } else {
+                                tema::texto()
+                            },
                             Align2::LEFT_CENTER,
                         );
                         if self.activa == Some((fila, col)) {
                             painter.rect_stroke(
                                 r,
                                 0.,
-                                Stroke::new(2., tema::ACENTO),
+                                Stroke::new(2., tema::acento()),
                                 egui::StrokeKind::Inside,
                             );
                         }
@@ -676,7 +680,7 @@ impl Excel {
                     painter.rect_stroke(
                         r,
                         0.,
-                        Stroke::new(2., tema::ACENTO),
+                        Stroke::new(2., tema::acento()),
                         egui::StrokeKind::Inside,
                     );
                 }
@@ -687,8 +691,8 @@ impl Excel {
                         &painter,
                         r,
                         &letra(col),
-                        tema::LIENZO,
-                        tema::TEXTO_SUAVE,
+                        tema::lienzo(),
+                        tema::texto_suave(),
                         Align2::CENTER_CENTER,
                     );
                 }
@@ -701,8 +705,8 @@ impl Excel {
                         &painter,
                         r,
                         &(fila + 1).to_string(),
-                        tema::LIENZO,
-                        tema::TEXTO_SUAVE,
+                        tema::lienzo(),
+                        tema::texto_suave(),
                         Align2::CENTER_CENTER,
                     );
                 }
@@ -710,8 +714,8 @@ impl Excel {
                     &painter,
                     Rect::from_min_size(visible.min, vec2(INDICE, H)),
                     "",
-                    tema::LIENZO,
-                    tema::TEXTO_SUAVE,
+                    tema::lienzo(),
+                    tema::texto_suave(),
                     Align2::CENTER_CENTER,
                 );
             });
@@ -726,7 +730,7 @@ fn pintar(p: &egui::Painter, r: Rect, v: &str, bg: Color32, color: Color32, a: A
     p.rect_stroke(
         r,
         0.,
-        Stroke::new(0.7, tema::BORDE),
+        Stroke::new(0.7, tema::borde()),
         egui::StrokeKind::Inside,
     );
     if !v.is_empty() {

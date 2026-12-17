@@ -394,17 +394,17 @@ pub fn familia(op: c::Arithmetic) -> (&'static str, eframe::egui::Color32, crate
     match op {
         c::Arithmetic::Neural { .. } | c::Arithmetic::Deep { .. } => (
             crate::textos::tr("Redes neuronales"),
-            Color32::from_rgb(16, 111, 113),
+            crate::tema::tono(Color32::from_rgb(16, 111, 113)),
             Icono::Lienzo,
         ),
         c::Arithmetic::Neighbors { .. } => (
             crate::textos::tr("Otros modelos"),
-            Color32::from_rgb(173, 78, 23),
+            crate::tema::tono(Color32::from_rgb(173, 78, 23)),
             Icono::Dispersion,
         ),
         _ => (
             crate::textos::tr("Regresión"),
-            Color32::from_rgb(116, 64, 174),
+            crate::tema::tono(Color32::from_rgb(116, 64, 174)),
             Icono::Formula,
         ),
     }

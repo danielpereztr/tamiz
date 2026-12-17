@@ -785,6 +785,15 @@ impl App {
             crate::textos::alternar();
             self.formato.coma = !crate::textos::ingles();
         }
+        let theme = match (tema::oscuro(), crate::textos::ingles()) {
+            (true, true) => "Light mode",
+            (false, true) => "Dark mode",
+            (true, false) => "Modo claro",
+            (false, false) => "Modo oscuro",
+        };
+        if ui.button(theme).clicked() {
+            tema::alternar(ui.ctx());
+        }
         if ui.button(crate::textos::tr("Acerca de Tamiz")).clicked() {
             self.acerca = true;
         }
@@ -802,7 +811,7 @@ impl App {
     pub fn pie(&mut self, ui: &mut Ui) {
         ui.add_space(14.);
         ui.separator();
-        ui.horizontal(|ui| self.preferencias(ui));
+        ui.horizontal_wrapped(|ui| self.preferencias(ui));
     }
     pub fn mostrar(&mut self, ui: &mut Ui) {
         if self.acerca {
@@ -814,6 +823,10 @@ impl App {
                 ui.add_space(10.);
                 ui.collapsing(crate::textos::tr("Historial de versiones"), |ui| {
                     ui.strong(env!("CARGO_PKG_VERSION"));
+                    ui.label(if crate::textos::ingles(){"Dark mode, connections and neural weights."}else{"Modo oscuro, conexiones y pesos neuronales."});
+                    ui.strong("0.0.2");
+                    ui.label(crate::catalogo::nombre("hypothesis"));
+                    ui.strong("0.0.1");
                     ui.label(crate::textos::tr("Primera versión de Tamiz. Proyectos .tamiz, modelos y exportación de tablas."));
                 });
                 if ui.button(t("accion.cerrar")).clicked() {
@@ -849,7 +862,7 @@ impl App {
 
         if self.doc.dataset.is_none() {
             egui::CentralPanel::default()
-                .frame(egui::Frame::new().fill(tema::FONDO).inner_margin(14))
+                .frame(egui::Frame::new().fill(tema::fondo()).inner_margin(14))
                 .show(ui, |ui| {
                     ui.vertical_centered(|ui| {
                         ui.set_max_width(ui.available_width().min(500.0));
@@ -868,10 +881,10 @@ impl App {
                                 egui::ScrollArea::vertical().show(ui, |ui| {
                                     if self.tiene_selector() {
                                         egui::Frame::new()
-                                            .fill(tema::PANEL)
+                                            .fill(tema::panel())
                                             .inner_margin(22)
                                             .corner_radius(16)
-                                            .stroke(egui::Stroke::new(1., tema::BORDE))
+                                            .stroke(egui::Stroke::new(1., tema::borde()))
                                             .show(ui, |ui| {
                                                 ui.set_width(ui.available_width());
                                                 datos::panel(self, ui);
@@ -937,13 +950,13 @@ impl App {
             egui::Frame::new()
                 .fill(fondo)
                 .inner_margin(m)
-                .stroke(egui::Stroke::new(1.0, tema::SEPARADOR))
+                .stroke(egui::Stroke::new(1.0, tema::separador()))
         };
         egui::Panel::top("barra")
-            .frame(marco(egui::Margin::symmetric(14, 8), tema::PANEL))
+            .frame(marco(egui::Margin::symmetric(14, 8), tema::panel()))
             .show(ui, |ui| self.barra_superior(ui, compacto, estrecho));
         egui::Panel::bottom("estado")
-            .frame(marco(egui::Margin::symmetric(14, 4), tema::FONDO))
+            .frame(marco(egui::Margin::symmetric(14, 4), tema::fondo()))
             .show(ui, |ui| self.barra_estado(ui, estrecho));
         let ver_lateral = !estrecho && self.ver_datos.unwrap_or(!compacto);
         if ver_lateral {
@@ -951,7 +964,7 @@ impl App {
                 .resizable(true)
                 .default_size(if compacto { 260.0 } else { 290.0 })
                 .size_range(220.0..=440.0)
-                .frame(marco(egui::Margin::same(14), tema::PANEL))
+                .frame(marco(egui::Margin::same(14), tema::panel()))
                 .show(ui, |ui| self.panel_lateral(ui));
         }
         if !estrecho {
@@ -959,7 +972,7 @@ impl App {
                 .resizable(true)
                 .default_size(if compacto { 310.0 } else { 360.0 })
                 .size_range(270.0..=580.0)
-                .frame(marco(egui::Margin::same(14), tema::PANEL))
+                .frame(marco(egui::Margin::same(14), tema::panel()))
                 .show(ui, |ui| inspector::panel(self, ui));
         }
         let central = if estrecho {
@@ -993,7 +1006,7 @@ impl App {
                             top: 0,
                             bottom: 8,
                         },
-                        tema::PANEL,
+                        tema::panel(),
                     ))
                     .show(ui, |ui| {
                         if bajo {
@@ -1004,22 +1017,22 @@ impl App {
                         }
                     });
                 egui::CentralPanel::default()
-                    .frame(egui::Frame::new().fill(tema::LIENZO))
+                    .frame(egui::Frame::new().fill(tema::lienzo()))
                     .show(ui, |ui| lienzo::panel(self, ui));
             }
             VistaEstrecha::Inspector => {
                 egui::CentralPanel::default()
-                    .frame(marco(egui::Margin::same(14), tema::PANEL))
+                    .frame(marco(egui::Margin::same(14), tema::panel()))
                     .show(ui, |ui| inspector::panel(self, ui));
             }
             VistaEstrecha::Datos => {
                 egui::CentralPanel::default()
-                    .frame(marco(egui::Margin::same(14), tema::PANEL))
+                    .frame(marco(egui::Margin::same(14), tema::panel()))
                     .show(ui, |ui| datos::panel(self, ui));
             }
             VistaEstrecha::Operaciones => {
                 egui::CentralPanel::default()
-                    .frame(marco(egui::Margin::same(14), tema::PANEL))
+                    .frame(marco(egui::Margin::same(14), tema::panel()))
                     .show(ui, |ui| biblioteca::panel(self, ui));
             }
         }
@@ -1028,7 +1041,7 @@ impl App {
     /// Panel izquierdo: alterna «Datos» y «Operaciones».
     fn panel_lateral(&mut self, ui: &mut Ui) {
         egui::Frame::new()
-            .fill(tema::PANEL_HUNDIDO)
+            .fill(tema::panel_hundido())
             .corner_radius(8)
             .inner_margin(3)
             .show(ui, |ui| {
@@ -1361,7 +1374,7 @@ impl App {
         ui.horizontal(|ui| {
             if !estrecho {
                 self.logo(ui, 24.);
-                ui.label(RichText::new("Tamiz").size(15.5).color(tema::TEXTO));
+                ui.label(RichText::new("Tamiz").size(15.5).color(tema::texto()));
             }
             let texto = if self.guardando() {
                 crate::textos::tr("Guardando…")
@@ -1520,14 +1533,14 @@ impl App {
     /// concretos viven junto al paso que los causa.
     fn estado_global(&self) -> (egui::Color32, String) {
         if self.sesion.estado_motor == EstadoMotor::Desconectado {
-            return (tema::ERROR, t("motor.desconectado.detalle").to_owned());
+            return (tema::error(), t("motor.desconectado.detalle").to_owned());
         }
         if self.sesion.estado_motor == EstadoMotor::Saturado {
-            return (tema::AVISO, t("motor.saturado").to_owned());
+            return (tema::aviso(), t("motor.saturado").to_owned());
         }
         if self.sesion.calculando() {
             return (
-                tema::ACENTO,
+                tema::acento(),
                 match self.sesion.progreso() {
                     Some(p) => tf(
                         "estado.calculando_pct",
@@ -1545,7 +1558,7 @@ impl App {
             .count();
         if con_error > 0 {
             return (
-                tema::ERROR,
+                tema::error(),
                 tf("estado.con_error", &[("n", &con_error.to_string())]),
             );
         }
@@ -1555,9 +1568,12 @@ impl App {
             .iter()
             .any(|h| self.estado(h) == EstadoPaso::Cancelado)
         {
-            return (tema::TEXTO_SUAVE, t("estado.cancelado.detalle").to_owned());
+            return (
+                tema::texto_suave(),
+                t("estado.cancelado.detalle").to_owned(),
+            );
         }
-        (tema::OK, t("estado.al_dia").to_owned())
+        (tema::ok(), t("estado.al_dia").to_owned())
     }
 
     fn barra_estado(&mut self, ui: &mut Ui, estrecho: bool) {
@@ -1569,10 +1585,10 @@ impl App {
                 let (r, _) = ui.allocate_exact_size(egui::vec2(10.0, 10.0), egui::Sense::hover());
                 ui.painter().circle_filled(r.center(), 4.0, color);
             }
-            let color_texto = if color == tema::ERROR {
-                tema::ERROR
+            let color_texto = if color == tema::error() {
+                tema::error()
             } else {
-                tema::TEXTO_SUAVE
+                tema::texto_suave()
             };
             ui.label(tema::meta(texto).color(color_texto));
             if self.sesion.calculando()
@@ -1595,7 +1611,7 @@ impl App {
             for fallo in self.sesion.errores_globales() {
                 let m = errores::traducir(&fallo.error, &self.doc);
                 ui.separator();
-                ui.label(tema::meta(format!("{} · {}", m.titulo, m.codigo)).color(tema::ERROR));
+                ui.label(tema::meta(format!("{} · {}", m.titulo, m.codigo)).color(tema::error()));
             }
             if estrecho {
                 return;
@@ -1623,7 +1639,7 @@ impl App {
         let respuesta = egui::Modal::new(Id::unique("confirmar_cierre")).show(ctx, |ui| {
             ui.set_width(420.0);
             ui.horizontal(|ui| {
-                iconos::en_linea(ui, Icono::Aviso, tema::AVISO);
+                iconos::en_linea(ui, Icono::Aviso, tema::aviso());
                 ui.label(tema::titulo(t("cierre.titulo")));
             });
             ui.add_space(4.0);
@@ -1685,7 +1701,7 @@ impl App {
         let respuesta = egui::Modal::new(Id::unique("revisar_importacion")).show(ctx, |ui| {
             ui.set_width((ctx.content_rect().width()-60.).min(560.));
             ui.heading(t("importar.titulo"));
-            ui.label(RichText::new(t("importar.subtitulo")).color(tema::TEXTO_SUAVE));
+            ui.label(RichText::new(t("importar.subtitulo")).color(tema::texto_suave()));
             ui.add_space(6.0);
             egui::Grid::new("dialecto")
                 .num_columns(2)
@@ -1717,14 +1733,14 @@ impl App {
                     ];
                     let n=if importado.project.is_some() || ctx.content_rect().height()<570.{2}else{campos.len()};
                     for (k,v) in campos.into_iter().take(n){
-                        ui.label(RichText::new(k).color(tema::TEXTO_SUAVE));
+                        ui.label(RichText::new(k).color(tema::texto_suave()));
                         ui.label(v);
                         ui.end_row();
                     }
                 });
             ui.add_space(8.0);
             egui::Frame::new()
-                .stroke(egui::Stroke::new(1.0, tema::BORDE))
+                .stroke(egui::Stroke::new(1.0, tema::borde()))
                 .corner_radius(6)
                 .inner_margin(8)
                 .show(ui, |ui| {
@@ -1751,8 +1767,8 @@ impl App {
                                 let aus = self.formato.numero(col.missing as f64);
                                 if col.missing > 0 {
                                     ui.horizontal(|ui| {
-                                        iconos::en_linea(ui, Icono::Aviso, tema::AVISO);
-                                        ui.label(RichText::new(aus).color(tema::AVISO));
+                                        iconos::en_linea(ui, Icono::Aviso, tema::aviso());
+                                        ui.label(RichText::new(aus).color(tema::aviso()));
                                     });
                                 } else {
                                     ui.label(aus);
@@ -1774,7 +1790,7 @@ impl App {
                                     }
                                     None => t("importar.cargando_ejemplos").to_owned(),
                                 };
-                                ui.add_sized([210.,20.],egui::Label::new(RichText::new(&muestra).color(tema::TEXTO_SUAVE)).truncate()).on_hover_text(muestra);
+                                ui.add_sized([210.,20.],egui::Label::new(RichText::new(&muestra).color(tema::texto_suave())).truncate()).on_hover_text(muestra);
                                 ui.end_row();
                             }
                         });});
@@ -1782,7 +1798,7 @@ impl App {
             if self.doc.dataset.is_some() {
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
-                    iconos::en_linea(ui, Icono::Info, tema::ACENTO);
+                    iconos::en_linea(ui, Icono::Info, tema::acento());
                     ui.label(if importado.project.is_some() {crate::textos::tr("Se abrirá el proyecto completo. Puedes deshacer para volver al análisis anterior.")} else {t("importar.sustituye")});
                 });
             }
@@ -1790,9 +1806,9 @@ impl App {
             ui.horizontal(|ui| {
                 let usar = ui.add(
                     egui::Button::new(
-                        RichText::new(if importado.project.is_some() {crate::textos::tr("Abrir proyecto")} else {t("importar.usar")}).color(egui::Color32::WHITE),
+                        RichText::new(if importado.project.is_some() {crate::textos::tr("Abrir proyecto")} else {t("importar.usar")}).color(crate::tema::panel()),
                     )
-                    .fill(tema::ACENTO),
+                    .fill(tema::acento()),
                 );
                 if ejemplos.is_some() && !usar.has_focus() && !ui.memory(|m| m.focused().is_some())
                 {
@@ -1834,7 +1850,7 @@ impl App {
         let respuesta = egui::Modal::new(Id::unique("confirmar_borrado")).show(ctx, |ui| {
             ui.set_width(440.0);
             ui.horizontal(|ui| {
-                iconos::en_linea(ui, Icono::Aviso, tema::AVISO);
+                iconos::en_linea(ui, Icono::Aviso, tema::aviso());
                 ui.heading(tf("borrar.titulo", &[("paso", &nombre)]));
             });
             if impacto.is_empty() {
@@ -1865,8 +1881,8 @@ impl App {
                     }
                 }
                 let todo = ui.add(
-                    egui::Button::new(RichText::new(t("borrar.todo")).color(egui::Color32::WHITE))
-                        .fill(tema::ERROR),
+                    egui::Button::new(RichText::new(t("borrar.todo")).color(crate::tema::panel()))
+                        .fill(tema::error()),
                 );
                 if !puede_reconectar && !ui.memory(|m| m.focused().is_some()) {
                     todo.request_focus();
@@ -1957,19 +1973,19 @@ impl App {
             .interactable(true)
             .show(ctx, |ui| {
                 egui::Frame::new()
-                    .fill(tema::TEXTO)
+                    .fill(tema::texto())
                     .corner_radius(6)
                     .inner_margin(egui::Margin::symmetric(14, 8))
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
-                            ui.label(RichText::new(&texto).color(egui::Color32::WHITE));
+                            ui.label(RichText::new(&texto).color(crate::tema::panel()));
                             if texto == t("aviso.borrado")
                                 && self.hist.puede_deshacer()
                                 && ui
                                     .add(
                                         egui::Button::new(
                                             RichText::new(t("barra.deshacer"))
-                                                .color(egui::Color32::WHITE)
+                                                .color(crate::tema::panel())
                                                 .underline(),
                                         )
                                         .frame(false),
@@ -1996,15 +2012,15 @@ pub fn caja_error(app: &mut App, ui: &mut Ui, fallo: &c::Failed) {
     let m = errores::traducir(&fallo.error, &app.doc);
     let mut accion = None;
     egui::Frame::new()
-        .fill(tema::ERROR_FONDO)
-        .stroke(egui::Stroke::new(1.0, tema::ERROR))
+        .fill(tema::error_fondo())
+        .stroke(egui::Stroke::new(1.0, tema::error()))
         .corner_radius(6)
         .inner_margin(10)
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
-                iconos::en_linea(ui, Icono::Cruz, tema::ERROR);
-                ui.label(RichText::new(&m.titulo).strong().color(tema::ERROR));
+                iconos::en_linea(ui, Icono::Cruz, tema::error());
+                ui.label(RichText::new(&m.titulo).strong().color(tema::error()));
             });
             ui.label(&m.detalle);
             ui.horizontal_wrapped(|ui| {
@@ -2017,7 +2033,7 @@ pub fn caja_error(app: &mut App, ui: &mut Ui, fallo: &c::Failed) {
                     RichText::new(tf("error.codigo", &[("codigo", &m.codigo)]))
                         .small()
                         .monospace()
-                        .color(tema::TEXTO_SUAVE),
+                        .color(tema::texto_suave()),
                 );
             });
         });

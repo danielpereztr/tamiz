@@ -421,6 +421,38 @@ fn multiple_models_and_validation() {
         );
         assert_eq!((report.training, report.validation), (128, 32));
         assert!(report.rmse < report.baseline_rmse);
+        if i == 2 {
+            let net = report.network.as_ref().unwrap();
+            assert_eq!(
+                net.layers.iter().map(Vec::len).collect::<Vec<_>>(),
+                [8, 4, 1]
+            );
+            for (line, obs) in include_str!("../../../ejemplos/prediccion.csv")
+                .lines()
+                .skip(1)
+                .zip(&report.observations)
+            {
+                let mut a: Vec<_> = line
+                    .split(',')
+                    .zip(&net.scaling)
+                    .map(|(s, [m, sd])| (s.parse::<f64>().unwrap() - m) / sd)
+                    .collect();
+                for (i, layer) in net.layers.iter().enumerate() {
+                    a = layer
+                        .iter()
+                        .map(|(ws, b)| {
+                            let z = b + ws.iter().zip(&a).map(|(w, x)| w * x).sum::<f64>();
+                            if i + 1 == net.layers.len() {
+                                z
+                            } else {
+                                z.tanh()
+                            }
+                        })
+                        .collect();
+                }
+                assert!((obs[0] - (net.output[0] + net.output[1] * a[0])).abs() < 1e-10);
+            }
+        }
         if i == 0 {
             assert!((report.intercept.unwrap() - 15.0).abs() < 1e-10);
             assert!((report.coefficients[0].1 - 4.0).abs() < 1e-10);

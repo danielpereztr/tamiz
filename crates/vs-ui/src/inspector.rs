@@ -33,14 +33,14 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
             .size_range(140.0..=ui.available_height().max(160.0) * 0.8)
             .frame(
                 egui::Frame::new()
-                    .fill(tema::PANEL)
+                    .fill(tema::panel())
                     .inner_margin(egui::Margin {
                         left: 0,
                         right: 0,
                         top: 8,
                         bottom: 0,
                     })
-                    .stroke(egui::Stroke::new(1.0, tema::SEPARADOR)),
+                    .stroke(egui::Stroke::new(1.0, tema::separador())),
             )
             .show(ui, |ui| {
                 egui::ScrollArea::vertical()
@@ -60,7 +60,7 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
 
 fn pestanas(app: &mut App, ui: &mut Ui) {
     egui::Frame::new()
-        .fill(tema::PANEL_HUNDIDO)
+        .fill(tema::panel_hundido())
         .corner_radius(8)
         .inner_margin(3)
         .show(ui, |ui| {
@@ -85,6 +85,38 @@ fn pestanas(app: &mut App, ui: &mut Ui) {
 
 fn explicacion(app: &mut App, ui: &mut Ui) {
     let abierta = app.ficha.as_ref().map(|f| f.id);
+    if abierta.is_none()
+        && let Some(Operacion::Calcular { operador, .. }) = app
+            .sel
+            .as_deref()
+            .and_then(|id| app.doc.paso(id))
+            .map(|p| &p.op)
+        && operador.is_model()
+    {
+        let en = crate::textos::ingles();
+        ui.heading(catalogo::nombre_aritmetica(*operador));
+        if let Some(m) = catalogo::MODELOS
+            .iter()
+            .find(|m| catalogo::nombre_aritmetica(m.1) == catalogo::nombre_aritmetica(*operador))
+        {
+            ui.label(crate::textos::tr(m.2));
+        }
+        ui.label(crate::textos::tr("X contiene las predictoras. Y es el resultado que quieres estimar. Cada quinta fila completa se reserva para validar."));
+        if matches!(
+            operador,
+            c::Arithmetic::Neural { .. } | c::Arithmetic::Deep { .. }
+        ) {
+            ui.separator();
+            ui.strong(if en {
+                "Reading the weights"
+            } else {
+                "Cómo leer los pesos"
+            });
+            ui.label(if en{"Each hidden neuron sums its weighted inputs, adds a bias, then applies tanh. The output layer uses a linear sum. Weights belong to standardized inputs. Their magnitude alone does not measure importance."}else{"Cada neurona oculta suma sus entradas multiplicadas por sus pesos, añade un sesgo y aplica tanh. La salida usa una suma lineal. La red trabaja con datos estandarizados. Un peso grande por sí solo no mide la importancia de una variable."});
+            ui.label(if en{"The learning curve shows training error. Compare validation RMSE against the baseline. Smaller is better."}else{"La curva muestra el error durante el entrenamiento. Compara el RMSE de validación con el de predecir la media. Cuanto menor sea el error, mejor."});
+        }
+        return;
+    }
     let id = abierta.or_else(|| {
         app.sel
             .as_deref()
@@ -124,10 +156,18 @@ fn contenido(app: &mut App, ui: &mut Ui, id: &str) {
     // Cabecera: operación, categoría y «¿Qué hace?».
     ui.horizontal(|ui| {
         let estilo = match &paso.op {
-            Operacion::Contraste(q) => Some((if crate::textos::ingles() {"Tests"} else {"Contrastes"},crate::contrastes::color(q.kind),Icono::Media)),
+            Operacion::Contraste(q) => Some((
+                if crate::textos::ingles() {
+                    "Tests"
+                } else {
+                    "Contrastes"
+                },
+                crate::contrastes::color(q.kind),
+                Icono::Media,
+            )),
             _ => modelo.map(catalogo::familia),
         };
-        if let Some((_,color,icono)) = estilo {
+        if let Some((_, color, icono)) = estilo {
             let (r, _) = ui.allocate_exact_size(egui::Vec2::splat(30.), egui::Sense::hover());
             ui.painter().rect_filled(r, 7., tema::tinte(color));
             iconos::pintar(ui.painter(), r.shrink(5.), icono, color);
@@ -135,7 +175,7 @@ fn contenido(app: &mut App, ui: &mut Ui, id: &str) {
             crate::biblioteca::icono_operacion(ui, spec, 32.0, true);
         }
         ui.vertical(|ui| {
-            if let Some((family,color,_)) = estilo {
+            if let Some((family, color, _)) = estilo {
                 ui.label(tema::seccion(family).color(color));
             } else if let Some(spec) = catalogo::spec(op_id) {
                 ui.label(tema::seccion(t(catalogo::clave_categoria(spec.category))));
@@ -143,18 +183,12 @@ fn contenido(app: &mut App, ui: &mut Ui, id: &str) {
             ui.label(tema::titulo(catalogo::titulo_paso(&paso.op, &f)));
         });
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if let Some(op) = modelo {
-                let ayuda = catalogo::MODELOS
-                    .iter()
-                    .find(|m| catalogo::nombre_aritmetica(m.1) == catalogo::nombre_aritmetica(op))
-                    .map_or("", |m| m.2);
-                let boton=iconos::boton_icono(ui,Icono::Ayuda,crate::textos::tr("Ayuda del modelo"));
-                egui::Popup::from_toggle_button_response(&boton).show(|ui|{
-                    ui.set_max_width(260.);
-                    ui.strong(catalogo::nombre_aritmetica(op));
-                    ui.label(ayuda);
-                    ui.label(crate::textos::tr("X contiene las predictoras. Y es el resultado que quieres estimar. Cada quinta fila completa se reserva para validar."));
-                });
+            if modelo.is_some() {
+                if iconos::boton_icono(ui, Icono::Ayuda, crate::textos::tr("Ayuda del modelo"))
+                    .clicked()
+                {
+                    app.pestana = Pestana::Explicacion;
+                }
                 return;
             }
             let nombre = catalogo::nombre(op_id);
@@ -186,6 +220,73 @@ fn contenido(app: &mut App, ui: &mut Ui, id: &str) {
     ui.add_space(6.0);
     separador(ui);
 
+    if let Operacion::Calcular {
+        columna,
+        operando: Operando::Modelo {
+            objetivo, extras, ..
+        },
+        ..
+    } = &paso.op
+    {
+        let en = crate::textos::ingles();
+        let mut quitar = None;
+        ui.horizontal_wrapped(|ui| {
+            for (rol, n) in std::iter::once(columna)
+                .chain(extras)
+                .map(|n| ("X", n))
+                .chain([("Y", objetivo)])
+                .filter(|(_, n)| !n.is_empty())
+            {
+                let label = format!("{rol} · {}  ×", paso.nombre(n));
+                if ui
+                    .button(label)
+                    .on_hover_text(if en {
+                        "Disconnect this input"
+                    } else {
+                        "Desconectar esta entrada"
+                    })
+                    .clicked()
+                {
+                    quitar = Some(n.clone());
+                }
+            }
+        });
+        if let Some(n) = quitar {
+            app.editar(|doc| {
+                let p = doc.paso_mut(id).unwrap();
+                if let Operacion::Calcular {
+                    columna,
+                    operando:
+                        Operando::Modelo {
+                            objetivo,
+                            extras,
+                            enlace,
+                        },
+                    ..
+                } = &mut p.op
+                {
+                    if n == *objetivo {
+                        objetivo.clear()
+                    } else if n == *columna {
+                        *enlace = None;
+                        *columna = if extras.is_empty() {
+                            String::new()
+                        } else {
+                            extras.remove(0)
+                        };
+                    } else {
+                        extras.retain(|v| v != &n);
+                    }
+                    p.enlaces.remove(&n);
+                    p.alias.remove(&n);
+                    if objetivo.is_empty() && columna.is_empty() {
+                        p.entrada = None;
+                    }
+                }
+            });
+            return;
+        }
+    }
     if paso.pendiente() {
         ui.strong(crate::textos::tr("Conecta las variables"));
         ui.label(crate::textos::tr("Arrastra una predictora a X y la variable que quieres predecir a Y, en cualquier orden."));
@@ -194,7 +295,7 @@ fn contenido(app: &mut App, ui: &mut Ui, id: &str) {
                 .iter()
                 .find(|m| catalogo::nombre_aritmetica(m.1) == catalogo::nombre_aritmetica(op))
         {
-            ui.label(tema::meta(m.2));
+            ui.label(tema::meta(crate::textos::tr(m.2)));
         }
         if paso.entrada.is_some()
             && ui
@@ -324,7 +425,7 @@ fn contenido(app: &mut App, ui: &mut Ui, id: &str) {
     }
     if let EstadoPaso::Bloqueado { causa } = &estado {
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(t("inspector.bloqueado")).color(tema::TEXTO_SUAVE));
+            ui.label(RichText::new(t("inspector.bloqueado")).color(tema::texto_suave()));
             if ui
                 .link(tf("accion.editar_paso", &[("paso", &nombre(app, causa))]))
                 .clicked()
@@ -341,7 +442,7 @@ fn contenido(app: &mut App, ui: &mut Ui, id: &str) {
 fn separador(ui: &mut Ui) {
     let (r, _) =
         ui.allocate_exact_size(egui::vec2(ui.available_width(), 1.0), egui::Sense::hover());
-    ui.painter().rect_filled(r, 0.0, tema::SEPARADOR);
+    ui.painter().rect_filled(r, 0.0, tema::separador());
 }
 
 pub fn nombre(app: &App, id: &str) -> String {
@@ -374,7 +475,7 @@ fn aviso_estado(app: &App, ui: &mut Ui, id: &str, estado: &EstadoPaso) {
             });
         });
     if matches!(estado, EstadoPaso::Obsoleto(_)) {
-        ui.label(tema::meta(t("inspector.obsoleto")).color(tema::AVISO));
+        ui.label(tema::meta(t("inspector.obsoleto")).color(tema::aviso()));
     }
 }
 
@@ -478,7 +579,7 @@ fn fuente(app: &mut App, ui: &mut Ui) {
             ui.label(app.formato.numero(d.filas as f64));
             ui.end_row();
             for col in &d.columnas {
-                ui.label(RichText::new(&col.nombre).color(tema::TEXTO));
+                ui.label(RichText::new(&col.nombre).color(tema::texto()));
                 ui.label(tema::meta(tf(
                     "inspector.columna_ausentes",
                     &[("n", &app.formato.numero(col.ausentes as f64))],
@@ -516,9 +617,9 @@ fn bloque_columna(
     let existe = columnas.iter().any(|c| c == actual);
     let r = egui::ComboBox::from_id_salt(("columna", id, campo))
         .selected_text(tema::expresion(actual).color(if existe {
-            tema::ACENTO_OSCURO
+            tema::acento_oscuro()
         } else {
-            tema::ERROR
+            tema::error()
         }))
         .width(130.0)
         .show_ui(ui, |ui| {
@@ -683,7 +784,7 @@ fn bloque_numero(
         }
     }
     if valido.is_none() {
-        ui.colored_label(tema::ERROR, t("inspector.numero.invalido"));
+        ui.colored_label(tema::error(), t("inspector.numero.invalido"));
     }
     nuevo.filter(|v| *v != valor).map(|v| (v, control))
 }
@@ -691,8 +792,8 @@ fn bloque_numero(
 fn formula(ui: &mut Ui, texto: &str) {
     ui.add_space(4.0);
     egui::Frame::new()
-        .fill(tema::PANEL_HUNDIDO)
-        .stroke(egui::Stroke::new(1.0, tema::BORDE))
+        .fill(tema::panel_hundido())
+        .stroke(egui::Stroke::new(1.0, tema::borde()))
         .corner_radius(6)
         .inner_margin(egui::Margin::symmetric(10, 6))
         .show(ui, |ui| {
@@ -764,7 +865,7 @@ fn calcular(app: &mut App, ui: &mut Ui, id: &str, enfocar: bool) {
             app.fin_edicion(nombre_id);
         }
         if texto.trim().is_empty() {
-            ui.colored_label(tema::ERROR, t("inspector.calcular.nombre_vacio"));
+            ui.colored_label(tema::error(), t("inspector.calcular.nombre_vacio"));
         }
     };
     if operador.is_model() {
@@ -782,252 +883,250 @@ fn calcular(app: &mut App, ui: &mut Ui, id: &str, enfocar: bool) {
         renombrar(ui);
     }
     let cambiar = |app: &mut App, nuevo: c::Arithmetic| {
-        if nuevo == c::Arithmetic::Linear && !operador.is_model() {
-            app.crear_paso(&Destino::Despues(id.into()), "linear");
-            return;
-        }
-        let objetivo = app
-            .doc
-            .columnas_entrada(id)
-            .into_iter()
-            .find(|c| *c != columna);
         set_op(app, id, |op| {
             if let Operacion::Calcular {
                 operador, operando, ..
             } = op
             {
-                if nuevo.is_model() && !operador.is_model() {
-                    if let Some(y) = objetivo {
-                        *operando = Operando::Modelo {
-                            enlace: None,
-                            objetivo: y,
-                            extras: Vec::new(),
-                        };
-                    }
-                } else if nuevo.is_unary() || operador.is_model() && !nuevo.is_model() {
+                if nuevo.is_unary() {
                     *operando = Operando::Numero(1.0);
                 }
                 *operador = nuevo;
             }
         });
     };
-    if operador.is_model() {
-        ui.label(crate::textos::tr(
-            "Arrastra las predictoras a X y la variable que quieres predecir a Y.",
-        ));
-        ui.label(tema::seccion(crate::textos::tr("Predictora principal X")));
-    } else {
-        rotulo(ui, "inspector.calcular.titulo");
-    }
-    ui.horizontal_wrapped(|ui| {
-        if !operador.is_model() {
-            ui.label(tema::expresion(format!("{nueva} =")));
-        }
-        if let Operando::Modelo {
-            enlace: Some(e),
-            objetivo,
-            ..
-        } = &operando
-        {
-            ui.strong(app.doc.paso(id).unwrap().nombre(&columna));
-            if ui.button(crate::textos::tr("Usar X local")).clicked()
-                && let Some(x) = app
-                    .doc
-                    .columnas_entrada(id)
-                    .into_iter()
-                    .find(|v| v != objetivo && app.doc.etiquetas_en(id, v).is_none())
-            {
-                set_op(app, id, |op| {
-                    if let Operacion::Calcular {
-                        columna,
-                        operando: Operando::Modelo { enlace, extras, .. },
-                        ..
-                    } = op
-                    {
-                        extras.retain(|v| v != &x);
-                        *columna = x;
-                        *enlace = None;
-                    }
-                });
-            }
-            let origen = app.doc.numericas(&e.origen);
-            let comunes = app
-                .doc
-                .columnas_entrada(id)
-                .into_iter()
-                .filter(|v| v != &e.variable && v != objetivo && origen.contains(v))
-                .collect::<Vec<_>>();
-            let mut nuevo = e.clone();
-            let mut selector = |label: &str, valor: &mut String, lista: &[String]| {
-                ui.end_row();
-                ui.label(label);
-                egui::ComboBox::from_id_salt((id, label))
-                    .selected_text(if valor.is_empty() {
-                        crate::textos::tr("Elegir…")
-                    } else {
-                        valor.as_str()
-                    })
-                    .width(215.)
-                    .show_ui(ui, |ui| {
-                        for v in lista {
-                            ui.selectable_value(valor, v.clone(), v);
-                        }
-                    })
-                    .response
-                    .widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, label));
-            };
-            selector(
-                crate::textos::tr("Emparejar por"),
-                &mut nuevo.clave,
-                &comunes,
-            );
-            if let Some((campo, valor)) = &mut nuevo.unidad {
-                selector(
-                    crate::textos::tr("Unidad común"),
-                    valor,
-                    app.doc.etiquetas_en(id, campo).unwrap_or_default(),
-                );
-            }
-            if &nuevo != e {
-                set_op(app, id, |op| {
-                    if let Operacion::Calcular {
-                        operando: Operando::Modelo { enlace, .. },
-                        ..
-                    } = op
-                    {
-                        *enlace = Some(nuevo)
-                    }
-                });
-            }
-        } else {
-            if let Some(c) = bloque_columna(app, ui, id, "izquierda", &columna, false) {
-                set_op(app, id, |op| {
-                    if let Operacion::Calcular {
-                        columna, operando, ..
-                    } = op
-                    {
-                        if let Operando::Modelo {
-                            objetivo, extras, ..
-                        } = operando
-                        {
-                            if *objetivo == c {
-                                *objetivo = columna.clone();
-                            }
-                            extras.retain(|v| v != &c);
-                        }
-                        *columna = c
-                    }
-                });
-            }
-            let opciones: Vec<_> = c::ARITHMETIC_OPERATORS
-                .iter()
-                .map(|o| {
-                    (
-                        if std::mem::discriminant(o) == std::mem::discriminant(&operador)
-                            || matches!(
-                                (o, operador),
-                                (c::Arithmetic::Neural { .. }, c::Arithmetic::Deep { .. })
-                            )
-                        {
-                            operador
-                        } else {
-                            *o
-                        },
-                        catalogo::simbolo_aritmetica(*o).to_owned(),
-                        catalogo::nombre_aritmetica(*o),
-                    )
-                })
-                .collect();
-            if let Some(o) = bloque_opcion(
-                app,
-                ui,
-                ("operador", id),
-                t("inspector.calcular.operador"),
-                operador,
-                &opciones,
-            ) {
-                cambiar(app, o);
-            }
-        }
-        if operador.is_unary() {
-            return;
-        }
+    let mut editar_entradas = |ui: &mut Ui| {
         if operador.is_model() {
-            ui.end_row();
-            let pais = app.doc.filtro_categoria(id, "geo");
-            ui.label(tema::seccion(&pais.map_or_else(
-                || crate::textos::tr("Objetivo Y").to_string(),
-                |p| {
-                    if crate::textos::ingles() {
-                        format!("Outcome Y · {p}")
-                    } else {
-                        format!("Objetivo Y · {p}")
-                    }
-                },
-            )));
-            if !matches!(operando, Operando::Columna(_) | Operando::Modelo { .. }) {
-                ui.label(crate::textos::tr("Se necesitan dos columnas numéricas."));
-                return;
-            }
+            ui.label(tema::seccion(crate::textos::tr("Predictora principal X")));
+        } else {
+            rotulo(ui, "inspector.calcular.titulo");
         }
-        match &operando {
-            Operando::Numero(n) => {
-                let etiqueta = if operador == c::Arithmetic::Multiply {
-                    t("inspector.calcular.factor")
-                } else {
-                    t("inspector.calcular.numero")
-                };
-                if let Some((v, control)) = bloque_numero(app, ui, id, "factor", *n, etiqueta) {
-                    set_op_agrupado(app, id, control, |op| {
-                        if let Operacion::Calcular { operando, .. } = op {
-                            *operando = Operando::Numero(v)
-                        }
-                    });
-                }
+        ui.horizontal_wrapped(|ui| {
+            if !operador.is_model() {
+                ui.label(tema::expresion(format!("{nueva} =")));
             }
-            Operando::Modelo { objetivo, .. } => {
-                if let Some(y) = bloque_columna(
-                    app,
-                    ui,
-                    id,
-                    if operador == c::Arithmetic::Multinomial {
-                        "clase"
-                    } else {
-                        "derecha"
-                    },
-                    objetivo,
-                    false,
-                ) {
+            if let Operando::Modelo {
+                enlace: Some(e),
+                objetivo,
+                ..
+            } = &operando
+            {
+                ui.strong(app.doc.paso(id).unwrap().nombre(&columna));
+                if ui.button(crate::textos::tr("Usar X local")).clicked()
+                    && let Some(x) = app
+                        .doc
+                        .columnas_entrada(id)
+                        .into_iter()
+                        .find(|v| v != objetivo && app.doc.etiquetas_en(id, v).is_none())
+                {
                     set_op(app, id, |op| {
                         if let Operacion::Calcular {
                             columna,
-                            operando:
-                                Operando::Modelo {
-                                    objetivo, extras, ..
-                                },
+                            operando: Operando::Modelo { enlace, extras, .. },
                             ..
                         } = op
                         {
-                            if *columna == y {
-                                *columna = objetivo.clone();
+                            extras.retain(|v| v != &x);
+                            *columna = x;
+                            *enlace = None;
+                        }
+                    });
+                }
+                let origen = app.doc.numericas(&e.origen);
+                let comunes = app
+                    .doc
+                    .columnas_entrada(id)
+                    .into_iter()
+                    .filter(|v| v != &e.variable && v != objetivo && origen.contains(v))
+                    .collect::<Vec<_>>();
+                let mut nuevo = e.clone();
+                let mut selector = |label: &str, valor: &mut String, lista: &[String]| {
+                    ui.end_row();
+                    ui.label(label);
+                    egui::ComboBox::from_id_salt((id, label))
+                        .selected_text(if valor.is_empty() {
+                            crate::textos::tr("Elegir…")
+                        } else {
+                            valor.as_str()
+                        })
+                        .width(215.)
+                        .show_ui(ui, |ui| {
+                            for v in lista {
+                                ui.selectable_value(valor, v.clone(), v);
                             }
-                            extras.retain(|v| v != &y);
-                            *objetivo = y;
-                        }
-                    });
+                        })
+                        .response
+                        .widget_info(|| {
+                            egui::WidgetInfo::labeled(egui::Role::ComboBox, true, label)
+                        });
+                };
+                selector(
+                    crate::textos::tr("Emparejar por"),
+                    &mut nuevo.clave,
+                    &comunes,
+                );
+                if let Some((campo, valor)) = &mut nuevo.unidad {
+                    selector(
+                        crate::textos::tr("Unidad común"),
+                        valor,
+                        app.doc.etiquetas_en(id, campo).unwrap_or_default(),
+                    );
                 }
-            }
-            Operando::Columna(otra) => {
-                if let Some(c) = bloque_columna(app, ui, id, "derecha", otra, false) {
+                if &nuevo != e {
                     set_op(app, id, |op| {
-                        if let Operacion::Calcular { operando, .. } = op {
-                            *operando = Operando::Columna(c)
+                        if let Operacion::Calcular {
+                            operando: Operando::Modelo { enlace, .. },
+                            ..
+                        } = op
+                        {
+                            *enlace = Some(nuevo)
                         }
                     });
                 }
+            } else {
+                if let Some(c) = bloque_columna(app, ui, id, "izquierda", &columna, false) {
+                    set_op(app, id, |op| {
+                        if let Operacion::Calcular {
+                            columna, operando, ..
+                        } = op
+                        {
+                            if let Operando::Modelo {
+                                objetivo, extras, ..
+                            } = operando
+                            {
+                                if *objetivo == c {
+                                    *objetivo = columna.clone();
+                                }
+                                extras.retain(|v| v != &c);
+                            }
+                            *columna = c
+                        }
+                    });
+                }
+                if !operador.is_model() {
+                    let opciones: Vec<_> = c::ARITHMETIC_OPERATORS
+                        .iter()
+                        .filter(|o| !o.is_model())
+                        .map(|o| {
+                            (
+                                if std::mem::discriminant(o) == std::mem::discriminant(&operador)
+                                    || matches!(
+                                        (o, operador),
+                                        (c::Arithmetic::Neural { .. }, c::Arithmetic::Deep { .. })
+                                    )
+                                {
+                                    operador
+                                } else {
+                                    *o
+                                },
+                                catalogo::simbolo_aritmetica(*o).to_owned(),
+                                catalogo::nombre_aritmetica(*o),
+                            )
+                        })
+                        .collect();
+                    if let Some(o) = bloque_opcion(
+                        app,
+                        ui,
+                        ("operador", id),
+                        t("inspector.calcular.operador"),
+                        operador,
+                        &opciones,
+                    ) {
+                        cambiar(app, o);
+                    }
+                }
             }
-        }
-    });
+            if operador.is_unary() {
+                return;
+            }
+            if operador.is_model() {
+                ui.end_row();
+                let pais = app.doc.filtro_categoria(id, "geo");
+                ui.label(tema::seccion(&pais.map_or_else(
+                    || crate::textos::tr("Objetivo Y").to_string(),
+                    |p| {
+                        if crate::textos::ingles() {
+                            format!("Outcome Y · {p}")
+                        } else {
+                            format!("Objetivo Y · {p}")
+                        }
+                    },
+                )));
+                if !matches!(operando, Operando::Columna(_) | Operando::Modelo { .. }) {
+                    ui.label(crate::textos::tr("Se necesitan dos columnas numéricas."));
+                    return;
+                }
+            }
+            match &operando {
+                Operando::Numero(n) => {
+                    let etiqueta = if operador == c::Arithmetic::Multiply {
+                        t("inspector.calcular.factor")
+                    } else {
+                        t("inspector.calcular.numero")
+                    };
+                    if let Some((v, control)) = bloque_numero(app, ui, id, "factor", *n, etiqueta) {
+                        set_op_agrupado(app, id, control, |op| {
+                            if let Operacion::Calcular { operando, .. } = op {
+                                *operando = Operando::Numero(v)
+                            }
+                        });
+                    }
+                }
+                Operando::Modelo { objetivo, .. } => {
+                    if let Some(y) = bloque_columna(
+                        app,
+                        ui,
+                        id,
+                        if operador == c::Arithmetic::Multinomial {
+                            "clase"
+                        } else {
+                            "derecha"
+                        },
+                        objetivo,
+                        false,
+                    ) {
+                        set_op(app, id, |op| {
+                            if let Operacion::Calcular {
+                                columna,
+                                operando:
+                                    Operando::Modelo {
+                                        objetivo, extras, ..
+                                    },
+                                ..
+                            } = op
+                            {
+                                if *columna == y {
+                                    *columna = objetivo.clone();
+                                }
+                                extras.retain(|v| v != &y);
+                                *objetivo = y;
+                            }
+                        });
+                    }
+                }
+                Operando::Columna(otra) => {
+                    if let Some(c) = bloque_columna(app, ui, id, "derecha", otra, false) {
+                        set_op(app, id, |op| {
+                            if let Operacion::Calcular { operando, .. } = op {
+                                *operando = Operando::Columna(c)
+                            }
+                        });
+                    }
+                }
+            }
+        });
+    };
+    if matches!(&operando, Operando::Modelo { enlace: None, .. }) {
+        egui::CollapsingHeader::new(if crate::textos::ingles() {
+            "Edit X and Y"
+        } else {
+            "Editar X e Y"
+        })
+        .id_salt(("xy", id))
+        .show(ui, editar_entradas);
+    } else {
+        editar_entradas(ui);
+    }
     if operador.is_model() {
         let mut count = 1;
         if let Operando::Modelo {
@@ -1035,58 +1134,57 @@ fn calcular(app: &mut App, ui: &mut Ui, id: &str, enfocar: bool) {
         } = &operando
         {
             count += extras.len();
-            ui.collapsing(
-                if crate::textos::ingles() {
-                    format!("Other inputs · {count}")
-                } else {
-                    format!("Otras entradas · {count}")
-                },
-                |ui| {
-                    ui.label(crate::textos::tr(
-                        "Cada columna marcada aporta información para predecir el mismo objetivo.",
-                    ));
-                    egui::ScrollArea::vertical()
-                        .id_salt(("predictores", id))
-                        .max_height(150.0)
-                        .show(ui, |ui| {
-                            for name in app.doc.columnas_entrada(id) {
-                                if app.doc.etiquetas_en(id, &name).is_some() {
-                                    continue;
-                                }
-                                if name == columna || &name == objetivo {
-                                    continue;
-                                }
-                                let mut active = extras.contains(&name);
-                                if ui
-                                    .add_enabled(
-                                        active
-                                            || count < 12
-                                            || matches!(
-                                                operador,
-                                                c::Arithmetic::Linear | c::Arithmetic::Ridge { .. }
-                                            ),
-                                        egui::Checkbox::new(&mut active, &name),
-                                    )
-                                    .changed()
-                                {
-                                    set_op(app, id, |op| {
-                                        if let Operacion::Calcular {
-                                            operando: Operando::Modelo { extras, .. },
-                                            ..
-                                        } = op
-                                        {
-                                            if active {
-                                                extras.push(name);
-                                            } else {
-                                                extras.retain(|v| v != &name);
-                                            }
-                                        }
-                                    });
-                                }
+            egui::CollapsingHeader::new(if crate::textos::ingles() {
+                format!("Other inputs · {count}")
+            } else {
+                format!("Otras entradas · {count}")
+            })
+            .id_salt(("extras", id))
+            .show(ui, |ui| {
+                ui.label(crate::textos::tr(
+                    "Cada columna marcada aporta información para predecir el mismo objetivo.",
+                ));
+                egui::ScrollArea::vertical()
+                    .id_salt(("predictores", id))
+                    .max_height(150.0)
+                    .show(ui, |ui| {
+                        for name in app.doc.columnas_entrada(id) {
+                            if app.doc.etiquetas_en(id, &name).is_some() {
+                                continue;
                             }
-                        });
-                },
-            );
+                            if name == columna || &name == objetivo {
+                                continue;
+                            }
+                            let mut active = extras.contains(&name);
+                            if ui
+                                .add_enabled(
+                                    active
+                                        || count < 12
+                                        || matches!(
+                                            operador,
+                                            c::Arithmetic::Linear | c::Arithmetic::Ridge { .. }
+                                        ),
+                                    egui::Checkbox::new(&mut active, &name),
+                                )
+                                .changed()
+                            {
+                                set_op(app, id, |op| {
+                                    if let Operacion::Calcular {
+                                        operando: Operando::Modelo { extras, .. },
+                                        ..
+                                    } = op
+                                    {
+                                        if active {
+                                            extras.push(name);
+                                        } else {
+                                            extras.retain(|v| v != &name);
+                                        }
+                                    }
+                                });
+                            }
+                        }
+                    });
+            });
         }
         match operador {
             c::Arithmetic::Multinomial => {
@@ -1265,37 +1363,9 @@ fn calcular(app: &mut App, ui: &mut Ui, id: &str, enfocar: bool) {
             }
         });
     }
-    if !matches!(
-        operador,
-        c::Arithmetic::Multinomial | c::Arithmetic::Ridge { .. } | c::Arithmetic::Neighbors { .. }
-    ) {
-        ui.add_space(6.0);
-        ui.label(tema::seccion(crate::textos::tr("Transformar o predecir")));
-        ui.horizontal_wrapped(|ui| {
-            for modelo in [
-                c::Arithmetic::Linear,
-                c::Arithmetic::Logistic { threshold: 50 },
-                c::Arithmetic::Neural {
-                    hidden: 6,
-                    epochs: 150,
-                },
-            ] {
-                let activo = std::mem::discriminant(&modelo) == std::mem::discriminant(&operador)
-                    || matches!(
-                        (modelo, operador),
-                        (c::Arithmetic::Neural { .. }, c::Arithmetic::Deep { .. })
-                    );
-                if ui
-                    .selectable_label(activo, catalogo::nombre_aritmetica(modelo))
-                    .clicked()
-                    && !activo
-                {
-                    cambiar(app, modelo);
-                }
-            }
-        });
-    }
-    if let Some(paso) = app.doc.paso(id) {
+    if !operador.is_model()
+        && let Some(paso) = app.doc.paso(id)
+    {
         formula(ui, &catalogo::expresion(&paso.visible(), &app.formato));
     }
     if !operador.is_model() {
@@ -1512,7 +1582,7 @@ fn filtrar(app: &mut App, ui: &mut Ui, id: &str, enfocar: bool) {
                     if let Condicion::Entre(a, b) = condicion
                         && a > b
                     {
-                        ui.colored_label(tema::AVISO, t("inspector.filtrar.entre_invertido"));
+                        ui.colored_label(tema::aviso(), t("inspector.filtrar.entre_invertido"));
                     }
                     formula(
                         ui,
@@ -1585,7 +1655,7 @@ fn filtrar(app: &mut App, ui: &mut Ui, id: &str, enfocar: bool) {
                     ],
                 ))
                 .size(16.0)
-                .color(tema::TEXTO),
+                .color(tema::texto()),
             );
             barra_casos(ui, *rows, *excluded_false, *excluded_missing);
             egui::Grid::new(("casos", id))
@@ -1594,7 +1664,7 @@ fn filtrar(app: &mut App, ui: &mut Ui, id: &str, enfocar: bool) {
                 .show(ui, |ui| {
                     leyenda(
                         ui,
-                        tema::ACENTO,
+                        tema::acento(),
                         &tf(
                             "inspector.filtrar.cumplen",
                             &[("n", &f.numero(*rows as f64))],
@@ -1603,7 +1673,7 @@ fn filtrar(app: &mut App, ui: &mut Ui, id: &str, enfocar: bool) {
                     ui.end_row();
                     leyenda(
                         ui,
-                        tema::TEXTO_SUAVE.gamma_multiply(0.45),
+                        tema::texto_suave().gamma_multiply(0.45),
                         &tf(
                             "inspector.filtrar.no_cumplen",
                             &[
@@ -1627,7 +1697,7 @@ fn filtrar(app: &mut App, ui: &mut Ui, id: &str, enfocar: bool) {
                     ui.end_row();
                     leyenda(
                         ui,
-                        tema::AVISO,
+                        tema::aviso(),
                         &tf(
                             "inspector.filtrar.sin_dato",
                             &[("n", &f.numero(*excluded_missing as f64))],
@@ -1664,12 +1734,12 @@ fn barra_casos(ui: &mut Ui, incluidas: u64, falsas: u64, ausentes: u64) {
     let total = (incluidas + falsas + ausentes).max(1) as f32;
     let (r, _) =
         ui.allocate_exact_size(egui::vec2(ui.available_width(), 10.0), egui::Sense::hover());
-    ui.painter().rect_filled(r, 5.0, tema::SEPARADOR);
+    ui.painter().rect_filled(r, 5.0, tema::separador());
     let mut x = r.left();
     for (n, color) in [
-        (incluidas, tema::ACENTO),
-        (falsas, tema::TEXTO_SUAVE.gamma_multiply(0.45)),
-        (ausentes, tema::AVISO),
+        (incluidas, tema::acento()),
+        (falsas, tema::texto_suave().gamma_multiply(0.45)),
+        (ausentes, tema::aviso()),
     ] {
         let w = r.width() * n as f32 / total;
         let seg = egui::Rect::from_min_size(egui::pos2(x, r.top()), egui::vec2(w, r.height()));
@@ -1751,7 +1821,7 @@ fn resumir(app: &mut App, ui: &mut Ui, id: &str, enfocar: bool) {
                 }
             });
             if !(0.0..=100.0).contains(&percent) {
-                ui.colored_label(tema::ERROR, t("inspector.resumir.percentil.rango"));
+                ui.colored_label(tema::error(), t("inspector.resumir.percentil.rango"));
             }
         }
         Medida::Estadistico(
@@ -1818,8 +1888,12 @@ fn resultado_resumen(app: &mut App, ui: &mut Ui, id: &str, columna: &str) {
     let mut ver = false;
     tarjeta_resultado(ui, obsoleto, |ui| {
         ui.horizontal_wrapped(|ui| {
-            ui.label(tema::cifra(&cifra).color(if obsoleto { tema::AVISO } else { tema::TEXTO }));
-            ui.label(RichText::new(columna).size(16.0).color(tema::TEXTO_SUAVE));
+            ui.label(tema::cifra(&cifra).color(if obsoleto {
+                tema::aviso()
+            } else {
+                tema::texto()
+            }));
+            ui.label(RichText::new(columna).size(16.0).color(tema::texto_suave()));
         });
         ui.label(tf(
             "inspector.resultado.n",
@@ -1830,13 +1904,13 @@ fn resultado_resumen(app: &mut App, ui: &mut Ui, id: &str, columna: &str) {
         ));
         ui.add_space(4.0);
         ui.horizontal_wrapped(|ui| {
-            iconos::en_linea(ui, Icono::Info, tema::ACENTO);
+            iconos::en_linea(ui, Icono::Info, tema::acento());
             ui.label(
                 tema::meta(tf(
                     "inspector.resultado.alcance",
                     &[("n", &f.numero(n as f64))],
                 ))
-                .color(tema::TEXTO),
+                .color(tema::texto()),
             );
         });
         ui.add_space(2.0);
@@ -1851,13 +1925,17 @@ fn tarjeta_resultado(ui: &mut Ui, obsoleto: bool, contenido: impl FnOnce(&mut Ui
     ui.add_space(10.0);
     egui::Frame::new()
         .fill(if obsoleto {
-            tema::AVISO_FONDO
+            tema::aviso_fondo()
         } else {
-            tema::PANEL_HUNDIDO
+            tema::panel_hundido()
         })
         .stroke(egui::Stroke::new(
             1.0,
-            if obsoleto { tema::AVISO } else { tema::BORDE },
+            if obsoleto {
+                tema::aviso()
+            } else {
+                tema::borde()
+            },
         ))
         .corner_radius(10)
         .inner_margin(12)
@@ -1885,7 +1963,7 @@ fn resultado_tabla(app: &mut App, ui: &mut Ui, id: &str) {
             ui.label(
                 RichText::new(tf("dato.filas", &[("n", &f.numero(filas as f64))]))
                     .size(16.0)
-                    .color(tema::TEXTO),
+                    .color(tema::texto()),
             );
         }
         if let c::Step::Model { report, .. } = step
@@ -1896,7 +1974,7 @@ fn resultado_tabla(app: &mut App, ui: &mut Ui, id: &str) {
         if let c::Step::Derive { missing_output, .. } = step {
             if *missing_output > 0 {
                 ui.horizontal(|ui| {
-                    iconos::en_linea(ui, Icono::Aviso, tema::AVISO);
+                    iconos::en_linea(ui, Icono::Aviso, tema::aviso());
                     ui.label(tf(
                         "inspector.calcular.ausentes",
                         &[("n", &f.numero(*missing_output as f64))],
@@ -1970,7 +2048,7 @@ fn avanzado(app: &mut App, ui: &mut Ui, id: &str, estado: &EstadoPaso) {
                     RichText::new(diag)
                         .small()
                         .monospace()
-                        .color(tema::TEXTO_SUAVE),
+                        .color(tema::texto_suave()),
                 )
                 .wrap(),
             );
@@ -2107,41 +2185,46 @@ pub(crate) fn modelo(ui: &mut Ui, report: &c::ModelReport, f: &crate::formato::F
         format!("Error absoluto medio  {}", f.numero(report.mae))
     });
     if report.history.len() > 1 {
-        ui.collapsing(crate::textos::tr("Aprendizaje por época"), |ui| {
-            let (area, _) = ui
-                .allocate_exact_size(egui::vec2(ui.available_width(), 80.0), egui::Sense::hover());
-            let peak = report
-                .history
-                .iter()
-                .map(|p| p[1])
-                .fold(f64::EPSILON, f64::max);
-            let last = report.history.last().unwrap();
-            let point = |p: [f64; 2]| {
-                egui::pos2(
-                    area.left() + area.width() * (p[0] / last[0]) as f32,
-                    area.bottom() - area.height() * (p[1] / peak) as f32,
-                )
-            };
-            for pair in report.history.windows(2) {
-                ui.painter().line_segment(
-                    [point(pair[0]), point(pair[1])],
-                    egui::Stroke::new(2.0, tema::ACENTO),
+        egui::CollapsingHeader::new(crate::textos::tr("Aprendizaje por época"))
+            .id_salt(("learning", report.network.is_some()))
+            .default_open(report.network.is_some())
+            .show(ui, |ui| {
+                let (area, _) = ui.allocate_exact_size(
+                    egui::vec2(ui.available_width(), 80.0),
+                    egui::Sense::hover(),
                 );
-            }
-            ui.label(if crate::textos::ingles() {
-                format!(
-                    "Training RMSE from {} to {}",
-                    f.numero(report.history[0][1]),
-                    f.numero(last[1])
-                )
-            } else {
-                format!(
-                    "RMSE de entrenamiento desde {} hasta {}",
-                    f.numero(report.history[0][1]),
-                    f.numero(last[1])
-                )
+                let peak = report
+                    .history
+                    .iter()
+                    .map(|p| p[1])
+                    .fold(f64::EPSILON, f64::max);
+                let last = report.history.last().unwrap();
+                let point = |p: [f64; 2]| {
+                    egui::pos2(
+                        area.left() + area.width() * (p[0] / last[0]) as f32,
+                        area.bottom() - area.height() * (p[1] / peak) as f32,
+                    )
+                };
+                for pair in report.history.windows(2) {
+                    ui.painter().line_segment(
+                        [point(pair[0]), point(pair[1])],
+                        egui::Stroke::new(2.0, tema::acento()),
+                    );
+                }
+                ui.label(if crate::textos::ingles() {
+                    format!(
+                        "Training RMSE from {} to {}",
+                        f.numero(report.history[0][1]),
+                        f.numero(last[1])
+                    )
+                } else {
+                    format!(
+                        "RMSE de entrenamiento desde {} hasta {}",
+                        f.numero(report.history[0][1]),
+                        f.numero(last[1])
+                    )
+                });
             });
-        });
     }
     ui.strong(if crate::textos::ingles() {
         format!("Validation RMSE {}", f.numero(report.rmse))
@@ -2149,6 +2232,9 @@ pub(crate) fn modelo(ui: &mut Ui, report: &c::ModelReport, f: &crate::formato::F
         format!("RMSE de validación  {}", f.numero(report.rmse))
     });
     ui.label(if crate::textos::ingles(){format!("Using the training mean as the prediction gives an RMSE of {}. Lower values indicate a better fit.", f.numero(report.baseline_rmse))}else{format!("Prediciendo siempre la media del entrenamiento, el RMSE sería {}. Un error menor indica mejor ajuste en estas filas.", f.numero(report.baseline_rmse))});
+    if report.network.is_some() {
+        return;
+    }
     let (area, _) = ui.allocate_exact_size(
         egui::vec2(ui.available_width(), 150.0),
         egui::Sense::hover(),
@@ -2182,11 +2268,11 @@ pub(crate) fn modelo(ui: &mut Ui, report: &c::ModelReport, f: &crate::formato::F
     for pair in report.curve.windows(2) {
         painter.line_segment(
             [point(&pair[0]), point(&pair[1])],
-            egui::Stroke::new(2.0, tema::ACENTO),
+            egui::Stroke::new(2.0, tema::acento()),
         );
     }
     for p in &report.observations {
-        painter.circle_filled(point(p), 3.0, tema::TEXTO);
+        painter.circle_filled(point(p), 3.0, tema::texto());
     }
     ui.label(tema::meta(if crate::textos::ingles() {
         format!(
@@ -2239,7 +2325,7 @@ fn arquitectura(ui: &mut Ui, widths: &[usize]) {
             for k in 0..widths[i - 1] {
                 ui.painter().line_segment(
                     [point(i - 1, k), point(i, j)],
-                    egui::Stroke::new(0.6, tema::ACENTO_MEDIO),
+                    egui::Stroke::new(0.6, tema::acento_medio()),
                 );
             }
         }
@@ -2249,7 +2335,11 @@ fn arquitectura(ui: &mut Ui, widths: &[usize]) {
             ui.painter().circle_filled(
                 point(i, j),
                 3.3,
-                if i == 0 { tema::TEXTO } else { tema::ACENTO },
+                if i == 0 {
+                    tema::texto()
+                } else {
+                    tema::acento()
+                },
             );
         }
     }
@@ -2468,6 +2558,7 @@ fn vaciar_modelo(app: &mut App, id: &str) {
             objetivo.clear();
             extras.clear();
             *enlace = None;
+            p.enlaces.clear();
             p.alias.clear();
         }
     });

@@ -120,9 +120,10 @@ thread_local! {static EN:std::cell::Cell<bool>=const{std::cell::Cell::new(false)
 pub fn ingles() -> bool {
     EN.get()
 }
-fn preferencia() -> Option<std::path::PathBuf> {
+pub(crate) fn preferencia() -> Option<std::path::PathBuf> {
     Some(
         std::env::var_os("XDG_CONFIG_HOME")
+            .or_else(|| std::env::var_os("APPDATA"))
             .map(std::path::PathBuf::from)
             .or_else(|| {
                 std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".config"))

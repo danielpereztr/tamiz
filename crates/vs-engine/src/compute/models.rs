@@ -325,6 +325,7 @@ pub(super) fn fit(
         return Ok((
             output,
             ModelReport {
+                network: None,
                 multiclass: Some(MulticlassReport {
                     labels,
                     counts,
@@ -598,6 +599,26 @@ pub(super) fn fit(
     Ok((
         output,
         ModelReport {
+            network: (!model.layers.is_empty()).then(|| {
+                let mut layers: Vec<_> = model
+                    .layers
+                    .iter()
+                    .map(|layer| {
+                        layer
+                            .neurons
+                            .iter()
+                            .map(|(w, b)| (w[..layer.inputs].to_vec(), *b))
+                            .collect()
+                    })
+                    .collect();
+                layers.push(vec![(model.weights[..model.width].to_vec(), model.bias)]);
+                vs_contract::Network {
+                    inputs: inputs.to_vec(),
+                    layers,
+                    scaling: (0..dimensions).map(|j| [means[j], scales[j]]).collect(),
+                    output: [offset, sy],
+                }
+            }),
             multiclass: None,
             fit,
             training,

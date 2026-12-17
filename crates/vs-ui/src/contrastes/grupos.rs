@@ -41,9 +41,9 @@ pub(super) fn draw(
         }
         let pen = ui.painter();
         let col = if i % 2 == 0 {
-            tema::ACENTO_HOVER
+            tema::acento_hover()
         } else {
-            tema::CAT_FILTRAR
+            tema::cat_filtrar()
         };
         let rect = Rect::from_min_max(a.min + vec2(10., 21.), a.max - vec2(10., 3.));
         let at = |v: f64| {
@@ -72,15 +72,15 @@ pub(super) fn draw(
             Align2::LEFT_TOP,
             &title,
             FontId::proportional(13.),
-            tema::TEXTO,
+            tema::texto(),
         );
         pen.rect_filled(
             rect.expand2(vec2(8., 0.)),
             5.,
-            tema::tinte(col).lerp_to_gamma(tema::PANEL, 0.44),
+            tema::tinte(col).lerp_to_gamma(tema::panel(), 0.44),
         );
         let x = at(*center);
-        pen.vline(x, rect.y_range(), (1.5, tema::TEXTO));
+        pen.vline(x, rect.y_range(), (1.5, tema::texto()));
         let mut tip = title;
         match d {
             GroupPlot::Points(values) => {
@@ -143,10 +143,10 @@ pub(super) fn draw(
             }
         }
         if matches!(d, GroupPlot::Counts(_)) {
-            pen.vline(x, rect.y_range(), (3.5, tema::PANEL));
-            pen.vline(x, rect.y_range(), (1.5, tema::TEXTO));
+            pen.vline(x, rect.y_range(), (3.5, tema::panel()));
+            pen.vline(x, rect.y_range(), (1.5, tema::texto()));
         }
-        pen.hline(x - 3. ..=x + 3., rect.top(), (2., tema::TEXTO));
+        pen.hline(x - 3. ..=x + 3., rect.top(), (2., tema::texto()));
         res.on_hover_text(tip);
     }
     let (a, _) = ui.allocate_exact_size(vec2(width, 16.), Sense::hover());
@@ -160,7 +160,7 @@ pub(super) fn draw(
             align,
             f.compacto(value),
             FontId::proportional(12.),
-            tema::TEXTO_SUAVE,
+            tema::texto_suave(),
         );
     }
 }
@@ -189,7 +189,7 @@ pub(super) fn effect(
             + (area.width() - 88.) * ((x - low) / (high - low).max(f64::MIN_POSITIVE)) as f32
     };
     let y = area.center().y;
-    let col = tema::CAT_TRANSFORMAR;
+    let col = tema::cat_transformar();
     pen.text(
         area.center_top(),
         Align2::CENTER_TOP,
@@ -197,25 +197,25 @@ pub(super) fn effect(
         FontId::proportional(21.),
         col,
     );
-    pen.hline(area.x_range(), y, (1., tema::BORDE));
+    pen.hline(area.x_range(), y, (1., tema::borde()));
     pen.rect_filled(
         Rect::from_min_max(pos2(at(lo), y - 9.), pos2(at(hi), y + 9.)),
         4.,
         tema::tinte(col),
     );
-    pen.vline(at(q.null), y - 17. ..=y + 17., (2., tema::CAT_RESUMIR));
+    pen.vline(at(q.null), y - 17. ..=y + 17., (2., tema::cat_resumir()));
     pen.text(
         pos2(at(q.null), y + 18.),
         Align2::CENTER_TOP,
         format!("H₀ = {}", f.compacto(q.null)),
         FontId::proportional(12.),
-        tema::CAT_RESUMIR,
+        tema::cat_resumir(),
     );
     pen.hline(at(lo)..=at(hi), y, (2., col));
     for x in [lo, hi] {
         pen.vline(at(x), y - 6. ..=y + 6., (2., col));
     }
-    pen.circle_filled(pos2(at(v), y), 7., tema::PANEL);
+    pen.circle_filled(pos2(at(v), y), 7., tema::panel());
     pen.circle_filled(pos2(at(v), y), 5., col);
     let ci = lang("IC bilateral", "Two-sided CI");
     pen.text(
@@ -228,7 +228,7 @@ pub(super) fn effect(
             f.compacto(hi)
         ),
         FontId::proportional(13.),
-        tema::TEXTO,
+        tema::texto(),
     );
     res.on_hover_text(lang("El punto es la estimación. La línea morada es el intervalo de confianza bilateral. La marca naranja indica la referencia de H₀.","The dot is the estimate. Purple shows the two-sided confidence interval. Orange marks the null reference."));
 }

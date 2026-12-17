@@ -96,7 +96,7 @@ pub fn panel(app: &mut App, ui: &mut Ui, id: &'static str) {
         egui::Label::new(
             RichText::new(catalogo::campo(id, "pregunta"))
                 .size(18.0)
-                .color(tema::ACENTO_OSCURO),
+                .color(tema::acento_oscuro()),
         )
         .wrap()
         .sense(Sense::focusable_noninteractive()),
@@ -113,7 +113,7 @@ pub fn panel(app: &mut App, ui: &mut Ui, id: &'static str) {
         app.ficha = Some(f.clone());
     }
     ui.add_space(2.0);
-    ui.label(RichText::new(catalogo::campo(id, "significado")).color(tema::TEXTO));
+    ui.label(RichText::new(catalogo::campo(id, "significado")).color(tema::texto()));
     ui.add_space(8.0);
 
     // Con tus datos (si hay un paso de esta operación seleccionado).
@@ -154,14 +154,14 @@ pub fn panel(app: &mut App, ui: &mut Ui, id: &'static str) {
         .id_salt(("ficha_formula", id))
         .show(ui, |ui| {
             egui::Frame::new()
-                .fill(tema::PANEL_HUNDIDO)
-                .stroke(egui::Stroke::new(1.0, tema::BORDE))
+                .fill(tema::panel_hundido())
+                .stroke(egui::Stroke::new(1.0, tema::borde()))
                 .corner_radius(6)
                 .inner_margin(8)
                 .show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     let formula = if let Some(k) = test {
-                        RichText::new(crate::contrastes::formula(k)).color(tema::ACENTO_OSCURO)
+                        RichText::new(crate::contrastes::formula(k)).color(tema::acento_oscuro())
                     } else {
                         tema::expresion(catalogo::campo(id, "formula"))
                     };
@@ -213,8 +213,8 @@ fn ejemplo(app: &mut App, ui: &mut Ui, id: &'static str) {
         .map_or(app.paso_ejemplo, |f| f.paso)
         .min(pasos.len() - 1);
     egui::Frame::new()
-        .fill(tema::PANEL_HUNDIDO)
-        .stroke(egui::Stroke::new(1.0, tema::BORDE))
+        .fill(tema::panel_hundido())
+        .stroke(egui::Stroke::new(1.0, tema::borde()))
         .corner_radius(8)
         .inner_margin(10)
         .show(ui, |ui| {
@@ -232,7 +232,7 @@ fn ejemplo(app: &mut App, ui: &mut Ui, id: &'static str) {
                 }
             });
             ui.add_space(4.0);
-            ui.add(egui::Label::new(RichText::new(paso.texto).color(tema::TEXTO)).wrap());
+            ui.add(egui::Label::new(RichText::new(paso.texto).color(tema::texto())).wrap());
             if pasos.len() > 1 {
                 ui.add_space(4.0);
                 ui.horizontal(|ui| {
@@ -277,21 +277,25 @@ fn ficha_valor(ui: &mut Ui, texto: &str, resaltado: bool) {
             texto.to_owned()
         },
         tema::fuente(tema::EXPRESION),
-        tema::TEXTO,
+        tema::texto(),
     );
     let tam = galeria.size() + egui::vec2(16.0, 8.0);
     let (r, resp) = ui.allocate_exact_size(egui::vec2(tam.x.max(30.0), tam.y), Sense::hover());
     let (fondo, borde) = if resaltado {
-        (tema::RESALTE, egui::Stroke::new(1.5, tema::AVISO))
+        (tema::resalte(), egui::Stroke::new(1.5, tema::aviso()))
     } else {
-        (egui::Color32::WHITE, egui::Stroke::new(1.0, tema::BORDE))
+        (tema::panel(), egui::Stroke::new(1.0, tema::borde()))
     };
     ui.painter()
         .rect(r, 6.0, fondo, borde, egui::StrokeKind::Inside);
     ui.painter().galley(
         r.center() - galeria.size() / 2.0,
         galeria,
-        if ausente { tema::AVISO } else { tema::TEXTO },
+        if ausente {
+            tema::aviso()
+        } else {
+            tema::texto()
+        },
     );
     resp.widget_info(|| {
         egui::WidgetInfo::labeled(
@@ -314,8 +318,8 @@ fn con_tus_datos(app: &mut App, ui: &mut Ui, id: &str) {
     };
     let f = app.formato;
     egui::Frame::new()
-        .fill(tema::ACENTO_SUAVE)
-        .stroke(egui::Stroke::new(1.0, tema::ACENTO_MEDIO))
+        .fill(tema::acento_suave())
+        .stroke(egui::Stroke::new(1.0, tema::acento_medio()))
         .corner_radius(8)
         .inner_margin(10)
         .show(ui, |ui| {
@@ -330,16 +334,18 @@ fn con_tus_datos(app: &mut App, ui: &mut Ui, id: &str) {
                 EstadoPaso::Ejecutando { .. } | EstadoPaso::Obsoleto(_) | EstadoPaso::Pendiente => {
                     ui.horizontal_wrapped(|ui| {
                         ui.spinner();
-                        ui.label(RichText::new(t("ficha.datos.retirada")).color(tema::TEXTO_SUAVE));
+                        ui.label(
+                            RichText::new(t("ficha.datos.retirada")).color(tema::texto_suave()),
+                        );
                     });
                 }
                 EstadoPaso::Error(fallo) => {
                     let m = crate::errores::traducir(&fallo.error, &app.doc);
-                    ui.label(RichText::new(m.titulo).color(tema::ERROR));
+                    ui.label(RichText::new(m.titulo).color(tema::error()));
                     ui.label(m.detalle);
                 }
                 otro => {
-                    ui.label(RichText::new(t(otro.clave())).color(tema::TEXTO_SUAVE));
+                    ui.label(RichText::new(t(otro.clave())).color(tema::texto_suave()));
                 }
             }
         });
