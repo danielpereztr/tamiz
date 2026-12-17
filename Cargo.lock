@@ -3454,7 +3454,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "vs-contract"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -3462,7 +3462,7 @@ dependencies = [
 
 [[package]]
 name = "vs-desktop"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "rfd",
  "serde_json",
@@ -3473,7 +3473,7 @@ dependencies = [
 
 [[package]]
 name = "vs-engine"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "csv",
  "serde_json",
@@ -3485,7 +3485,7 @@ dependencies = [
 
 [[package]]
 name = "vs-ui"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "arboard",
  "calamine",

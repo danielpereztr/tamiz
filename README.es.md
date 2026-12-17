@@ -1,6 +1,6 @@
 # Tamiz
 
-[English](README.md) · **Español** · [Descargar 0.0.1](https://github.com/danielpereztr/tamiz/releases/tag/0.0.1)
+[English](README.md) · **Español** · [Descargar 0.0.2](https://github.com/danielpereztr/tamiz/releases/tag/0.0.2)
 
 Tamiz es una aplicación de escritorio para hacer estadística conectando datos, variables y modelos. Puedes seguir una fila a través de un filtro, comparar dos ramas o conectar varias predictoras a una regresión y consultar los coeficientes. El motor de Rust ejecuta los cálculos en tu equipo.
 
@@ -10,8 +10,8 @@ Tamiz es una aplicación de escritorio para hacer estadística conectando datos,
 
 | Sistema | Paquete portátil | Después de extraer todo el contenido |
 | --- | --- | --- |
-| Windows x64 | [Descargar ZIP](https://github.com/danielpereztr/tamiz/releases/download/0.0.1/Tamiz-0.0.1-windows-x86_64.zip) | Abre `Tamiz.exe`. |
-| Linux x86-64 | [Descargar tar.gz](https://github.com/danielpereztr/tamiz/releases/download/0.0.1/Tamiz-0.0.1-linux-x86_64.tar.gz) | Abre un terminal en la carpeta extraída y ejecuta `./Tamiz`. |
+| Windows x64 | [Descargar ZIP](https://github.com/danielpereztr/tamiz/releases/download/0.0.2/Tamiz-0.0.2-windows-x86_64.zip) | Abre `Tamiz.exe`. |
+| Linux x86-64 | [Descargar tar.gz](https://github.com/danielpereztr/tamiz/releases/download/0.0.2/Tamiz-0.0.2-linux-x86_64.tar.gz) | Abre un terminal en la carpeta extraída y ejecuta `./Tamiz`. |
 
 Conserva la carpeta **ejemplos** junto al ejecutable. Puedes cambiar el idioma en la pantalla inicial o en **Más**. Ambas versiones necesitan OpenGL. La de Linux está pensada para sistemas recientes con glibc 2.39 o posterior. Hemos probado la de Windows con Wine. Falta validarla en Windows nativo.
 
@@ -44,11 +44,13 @@ Abre **ejemplos/regresion.tamiz**, pulsa **Abrir proyecto** y selecciona el nodo
 
 Para combinar dos ramas filtradas, empareja las observaciones mediante una clave numérica común y única, como el año. Comprueba que cada rama tenga una observación por año y que las unidades coincidan. Tener el mismo número de filas no garantiza que estén emparejadas.
 
-## Contrastes de hipótesis en la versión de desarrollo
+## Contrastes de hipótesis
 
 Pulsa **Contraste de hipótesis** en la pantalla inicial o abre [contrastes.tamiz](ejemplos/contrastes.tamiz). Prueba Welch con dos grupos independientes, la t pareada con dos mediciones de cada persona y Fisher con dos variables categóricas. Selecciona un nodo y abre **Explicación** para consultar sus supuestos.
 
-[Guía de los 17 contrastes con ejemplos](docs/contrastes.md). Las descargas originales de la versión 0.0.1 son anteriores a esta función.
+[Guía de los 17 contrastes con ejemplos](docs/contrastes.md).
+
+![Prueba de Welch con las observaciones, la diferencia de medias, su intervalo de confianza y el valor p](docs/screenshots/contrastes.png)
 
 ## Guardar y compartir
 

@@ -1,6 +1,6 @@
 # Tamiz
 
-**English** · [Español](README.es.md) · [Download 0.0.1](https://github.com/danielpereztr/tamiz/releases/tag/0.0.1)
+**English** · [Español](README.es.md) · [Download 0.0.2](https://github.com/danielpereztr/tamiz/releases/tag/0.0.2)
 
 Tamiz is a desktop app for building statistical analyses by connecting data, variables and models. Follow a row through a filter, compare two branches, or connect several predictors to a regression and inspect the coefficients. Calculations run locally in Rust.
 
@@ -10,8 +10,8 @@ Tamiz is a desktop app for building statistical analyses by connecting data, var
 
 | Platform | Portable package | After extracting the entire archive |
 | --- | --- | --- |
-| Windows x64 | [Download ZIP](https://github.com/danielpereztr/tamiz/releases/download/0.0.1/Tamiz-0.0.1-windows-x86_64.zip) | Open `Tamiz.exe`. |
-| Linux x86-64 | [Download tar.gz](https://github.com/danielpereztr/tamiz/releases/download/0.0.1/Tamiz-0.0.1-linux-x86_64.tar.gz) | Open a terminal in the extracted folder and run `./Tamiz`. |
+| Windows x64 | [Download ZIP](https://github.com/danielpereztr/tamiz/releases/download/0.0.2/Tamiz-0.0.2-windows-x86_64.zip) | Open `Tamiz.exe`. |
+| Linux x86-64 | [Download tar.gz](https://github.com/danielpereztr/tamiz/releases/download/0.0.2/Tamiz-0.0.2-linux-x86_64.tar.gz) | Open a terminal in the extracted folder and run `./Tamiz`. |
 
 Keep the **ejemplos** folder next to the executable. Choose **English** on the welcome screen to switch from Spanish. Both builds require OpenGL. The Linux build targets recent systems with glibc 2.39 or later. We tested the Windows build under Wine. Native Windows testing is still pending.
 
@@ -44,11 +44,13 @@ Open **ejemplos/regresion.tamiz** and click **Open Project**. Select the linear 
 
 For two filtered branches, match observations using a shared unique numeric key, such as a year. Check that each branch has one observation per year in the same units. Equal row counts alone do not establish a match.
 
-## Hypothesis tests in the development build
+## Hypothesis tests
 
 Open **Hypothesis test** on the welcome screen or load [contrastes.tamiz](ejemplos/contrastes.tamiz). Compare two independent groups with Welch’s t-test, two measurements per person with a paired t-test, or binary outcomes with Fisher’s exact test. Select a node and choose **Explanation** to review its assumptions.
 
-The same node supports 17 tests for means, proportions, categorical variables, ranks, correlations and variances. Pick the direction and significance level before inspecting results. Intervals are two-sided. The p-values are unadjusted for multiple testing. [Worked example and method details in Spanish](docs/contrastes.md). The original 0.0.1 downloads predate this feature.
+The same node supports 17 tests for means, proportions, categorical variables, ranks, correlations and variances. Pick the direction and significance level before inspecting results. Intervals are two-sided. The p-values are unadjusted for multiple testing. [Worked example and method details in Spanish](docs/contrastes.md).
+
+![Welch’s test showing individual observations, the mean difference and its confidence interval, and the p-value](docs/screenshots/contrastes.png)
 
 ## Save or share
 
