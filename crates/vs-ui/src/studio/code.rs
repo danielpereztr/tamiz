@@ -1,7 +1,7 @@
 use super::tr;
 use crate::documento::{Documento, Medida, Operacion as Op, Operando};
 use vs_contract::{self as c, Arithmetic as A, Comparison as C};
-pub(super) const GUIDE: &str = "One command per line, up to 24. Use exact column names (backticks for spaces). select(x,y), filter(x >= 3), filter(group == 'A'), z <- log(x) or sqrt, abs, scale, rank, square. Summaries mean(x), median(x), sd(x), var(x), sum(x), min(x), max(x), cor(x,y), cov(x,y). Models lm(y ~ x + z), logit(y ~ x), neural(y ~ x), ridge(y ~ x), knn(y ~ x), multinom(y ~ x). Tests t.test(x), t.test(x, mu=5), t.test(x ~ group), paired(x,y), anova(x ~ group), chisq(x,y), fisher(x,y), spearman(x,y). Transforms feed subsequent steps. Analyses branch off the last table.";
+pub(super) const GUIDE: &str = "One command per line, up to 24. Use exact column names (backticks for spaces). select(x,y), filter(x >= 3), filter(group == 'A'), z <- log(x) or sqrt, abs, scale, rank, square. Summaries quartiles(x), count_missing(x), count_valid(x), mean(x), median(x), sd(x), var(x), sum(x), min(x), max(x), cor(x,y), cov(x,y). Right-censored survival (nonnegative time, numeric event 1=event 0=censored): km(time,event), logrank(time,event,group) for two groups, cox(time,event,x,z) with 1-12 numeric covariates. Models lm(y ~ x + z), logit(y ~ x), neural(y ~ x), ridge(y ~ x), knn(y ~ x), multinom(y ~ x). Tests t.test(x), t.test(x, mu=5), t.test(x ~ group), paired(x,y), anova(x ~ group), chisq(x,y), fisher(x,y), spearman(x,y). Transforms feed subsequent steps. Analyses branch off the last table.";
 pub(crate) struct Plan {
     pub doc: Documento,
     pub ids: Vec<String>,
@@ -27,8 +27,40 @@ pub(crate) fn plan(doc: &Documento, base: &str, src: &str) -> Result<Plan, Strin
             &op,
             Op::Tabla { .. } | Op::Filtrar { .. } | Op::Categoria { .. }
         ) || matches!(&op,Op::Calcular{operador,..} if !operador.is_model());
+        let mut parent = input.clone();
+        if (matches!(op, Op::Supervivencia(_))
+            || matches!(&op,Op::Calcular{operador,..} if operador.is_model()))
+            && !matches!(
+                doc.paso(&input).map(|p| &p.op),
+                Some(
+                    Op::Tabla {
+                        modo: c::Shape::Select | c::Shape::Assemble,
+                        ..
+                    } | Op::Calcular { .. }
+                )
+            )
+        {
+            let mut used = op.columnas_usadas();
+            if matches!(op, Op::Calcular { .. }) {
+                used.pop();
+            } // The final name is the prediction output.
+            let columnas = used.into_iter().map(str::to_owned).collect();
+            parent = doc
+                .agregar(
+                    &input,
+                    Op::Tabla {
+                        modo: c::Shape::Select,
+                        columnas,
+                    },
+                )
+                .map_err(|_| tr("Selecciona una tabla", "Select a table"))?;
+            ids.push(parent.clone());
+            if ids.len() >= 24 {
+                return Err(tr("Máximo 24 pasos", "At most 24 steps").into());
+            }
+        }
         let id = doc
-            .agregar(&input, op)
+            .agregar(&parent, op)
             .map_err(|_| tr("Selecciona una tabla", "Select a table"))?;
         if chain {
             input = id.clone();
@@ -151,9 +183,30 @@ fn parse(doc: &Documento, id: &str, line: &str) -> Result<Op, String> {
     };
     if let Some(medida) = Medida::desde_id(metric) {
         return Ok(Op::Resumir {
-            columna: column(args, true)?,
+            columna: column(args, !matches!(metric, "count_missing" | "count_valid"))?,
             medida,
         });
+    }
+    if matches!(name, "km" | "logrank" | "cox") {
+        let mut v = args
+            .split(',')
+            .enumerate()
+            .map(|(i, x)| column(x, i < 2 || name == "cox"))
+            .collect::<Result<Vec<_>, _>>()?;
+        if v.iter().enumerate().any(|(i, x)| v[..i].contains(x)) {
+            return Err(bad.into());
+        }
+        let method = match (name, v.len()) {
+            ("km", 2) => c::SurvivalMethod::KaplanMeier,
+            ("logrank", 3) => c::SurvivalMethod::LogRank(v.pop().unwrap()),
+            ("cox", 3..=14) => c::SurvivalMethod::Cox(v.split_off(2)),
+            _ => return Err(bad.into()),
+        };
+        return Ok(Op::Supervivencia(c::Survival {
+            time: v.remove(0),
+            event: v.remove(0),
+            method,
+        }));
     }
     if let Some((y, xs)) = args.split_once('~') {
         let operador = match name {

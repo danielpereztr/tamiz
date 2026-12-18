@@ -1,0 +1,1 @@
+{"mcpServers":{"tamiz":{"command":"${CLAUDE_PLUGIN_ROOT}/../Tamiz","args":["--mcp"]}}}

@@ -135,7 +135,8 @@ impl EstadoPaso {
 
 pub fn id_paso(step: &c::Step) -> &str {
     match step {
-        c::Step::Test { id, .. }
+        c::Step::Survival { id, .. }
+        | c::Step::Test { id, .. }
         | c::Step::Pair { id, .. }
         | c::Step::Shaped { id, .. }
         | c::Step::Mean { id, .. }
@@ -155,7 +156,8 @@ pub fn filas_paso(step: &c::Step) -> Option<u64> {
         | c::Step::Derive { rows, .. }
         | c::Step::Model { rows, .. }
         | c::Step::Source { rows, .. } => Some(*rows),
-        c::Step::Test { .. }
+        c::Step::Survival { .. }
+        | c::Step::Test { .. }
         | c::Step::Pair { .. }
         | c::Step::Mean { .. }
         | c::Step::Summary { .. } => None,

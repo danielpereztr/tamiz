@@ -165,7 +165,8 @@ pub fn traducir(diag: &Diagnostic, doc: &Documento) -> Mensaje {
             t("error.fuente.detalle").to_owned(),
             Some((t("accion.elegir_archivo").to_owned(), Accion::ElegirArchivo)),
         ),
-        "NON_NUMERIC"=>(crate::textos::tr("Esta variable contiene texto").into(),crate::textos::tr("Elige una variable numérica para calcular o usa Filtrar filas para seleccionar una categoría.").into(),paso.and_then(|p|editar(p,"accion.editar_paso"))),
+        code @ ("COX_FIT"|"COX_SIZE"|"SURVIVAL_CODE"|"SURVIVAL_VARIANCE"|"SURVIVAL_GROUPS"|"SURVIVAL_EMPTY")=>(crate::supervivencia::family().into(),crate::supervivencia::error(code).into(),paso.and_then(|p|editar(p,"accion.editar_paso"))),
+"NON_NUMERIC"=>(crate::textos::tr("Esta variable contiene texto").into(),crate::textos::tr("Elige una variable numérica para calcular o usa Filtrar filas para seleccionar una categoría.").into(),paso.and_then(|p|editar(p,"accion.editar_paso"))),
         "ZERO_VARIANCE" => (
             crate::textos::tr("La correlación no está definida").into(),
             crate::textos::tr("Una variable es constante en las filas con ambos valores. Elige otra variable o revisa los filtros.").into(),

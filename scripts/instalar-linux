@@ -8,9 +8,13 @@ dest="$share/tamiz"
 mkdir -p "$dest/ejemplos" "$HOME/.local/bin" "$share/applications" "$share/icons/hicolor/scalable/apps" "$share/mime/packages"
 install -m 755 "${CARGO_TARGET_DIR:-target}/release/vs-desktop" "$dest/Tamiz.new"
 install -m 644 contract/scores.csv ejemplos/*.csv ejemplos/*.tamiz "$dest/ejemplos/"
+install -m 644 crates/vs-ui/assets/LICENSE-STIX.txt "$dest/"
 "$dest/Tamiz.new" --demo >/dev/null
 mv "$dest/Tamiz.new" "$dest/Tamiz"
 ln -sfn "$dest/Tamiz" "$HOME/.local/bin/tamiz"
+mkdir -p "$dest/claude"
+cp -R integrations/claude/. "$dest/claude/"
+install -m 755 integrations/tamiz-claude "$HOME/.local/bin/tamiz-claude"
 install -m 644 crates/vs-ui/assets/tamiz.svg "$share/icons/hicolor/scalable/apps/"
 cat >"$share/applications/tamiz.desktop" <<EOF
 [Desktop Entry]

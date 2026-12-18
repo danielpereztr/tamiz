@@ -121,6 +121,16 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
         if leyendo {
             return;
         }
+        if ui
+            .button(if crate::textos::ingles() {
+                "Generate data with AI"
+            } else {
+                "Generar datos con IA"
+            })
+            .clicked()
+        {
+            app.studio.start = true;
+        }
         let selector = app.tiene_selector();
         let mut ejemplos = |ui: &mut Ui| {
             ui.add_space(6.);

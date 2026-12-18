@@ -1,36 +1,29 @@
 # Chat y código
 
-Con un asistente puedes preguntar, pedir una operación o combinar ambas cosas. Prueba «¿Qué es una media?» o «Calcula la media de horas y explícala» con `prediccion.csv`. La respuesta del asistente determina si se crean nodos. Tamiz admite las operaciones del editor. Los pasos se añaden al lienzo y se deshacen juntos. Una fórmula inválida se rechaza antes de insertar pasos. Un error de cálculo queda visible en el nodo.
+Desde el inicio pulsa **Generar datos con IA** o abre una tabla y selecciona **Chat**. En **Ajustes** elige el proveedor y el modelo. **Intro** envía y **Mayús+Intro** inserta una línea. Las preguntas cerradas admiten respuestas rápidas. Puedes copiar el Markdown original para conservar tablas y fórmulas.
 
-- **Revisar antes de crear nodos** permite inspeccionar y cambiar las propuestas. Con varios proveedores se activa la revisión automáticamente.
-- **Compartir resultados para interpretarlos** está desactivado inicialmente. Si lo activas, la consulta puede incluir el resumen estadístico del nodo seleccionado. Al pedir cálculo e interpretación, Tamiz envía una segunda consulta con los resultados calculados. En Claude Desktop debes atender también esa segunda petición. Los resúmenes y nombres de variables pueden ser sensibles.
-- **Nuevo chat** borra la conversación local sin cambiar el lienzo. Los mensajes de progreso indican espera, cálculo o interpretación.
+1. Prueba «Genera 300 estudiantes simulados con horas de estudio y una nota que aumente con las horas». Tamiz genera hasta 10 000 filas y 30 columnas localmente a partir de una receta con semilla. Si ya hay datos, la nueva tabla queda en **Datos → Otras tablas**. Cada tabla se guarda por separado.
+2. Con la tabla abierta, pide «Calcula los cuartiles de la nota y explícame qué indican». Pulsa un resultado para abrir su nodo. Un asistente puede añadir varios pasos juntos. Usa **Deshacer** para retirarlos. Con varios asistentes se revisan las propuestas.
+3. Para trabajar sin enviar información abre **Código sin IA** con una tabla cargada. El editor admite hasta 24 comandos de Tamiz inspirados en R. No ejecuta scripts de R ni del sistema.
 
-![Ejemplo de propuesta en modo oscuro](screenshots/chat-dark.png)
+## Conexiones y consumo
 
-El editor usa una sintaxis inspirada en R. Tamiz admite las funciones de **Sintaxis** y hasta 24 pasos por ejecución. Usa punto decimal, una operación por línea y `#` al inicio de los comentarios. El motor local calcula los resultados. El proyecto guarda los nodos, sin las claves ni la conversación.
+- **ChatGPT** usa Codex CLI. Inicia sesión en el navegador cuando Codex lo solicite. Tamiz muestra los niveles de esfuerzo compatibles del catálogo de Codex y la cuota restante por ventana si está disponible. Automático deja la decisión al cliente. El porcentaje de cuota es independiente del contador de tokens.
+- **Claude** admite la clave API y el puente MCP. Con Claude Desktop usa **Copiar configuración MCP** y añade la entrada a tu configuración. En Linux con Claude Code instalado, ejecuta `tamiz-claude` o `./tamiz-claude` desde la carpeta extraída. En Windows ejecuta `claude --plugin-dir ./claude` desde la carpeta de Tamiz. Inicia sesión en Claude y usa `/tamiz:responder` para atender la petición pendiente. El puente requiere interacción en Claude.
+- **API** acepta claves en memoria o las variables OPENAI_API_KEY, ANTHROPIC_API_KEY y OPENCODE_GO_API_KEY. OpenCode Go consulta los modelos compatibles al conectarse. El contador de sesión suma los tokens comunicados por el proveedor. No calcula costes ni saldos de terceros.
 
-1. Abre una tabla y entra en **Chat**. Configura uno o varios asistentes y pulsa **Abrir chat**. Puedes volver a **Ajustes** desde la cabecera. Para trabajar sin cuenta, pulsa **Código sin IA**. Cada uno recibe una petición independiente al pulsar **Enviar**. Prueba «Predice nota a partir de horas y practicas».
-2. **ChatGPT** usa [Codex CLI](https://developers.openai.com/codex/auth/). Instálalo en el PATH del equipo, ejecuta `codex login` con ChatGPT y vuelve a abrir Tamiz. Se necesita un plan con acceso a Codex. La sesión efímera tiene un límite de dos minutos.
-3. **Claude Desktop** utiliza la cuenta de la aplicación oficial. Pulsa **Copiar configuración MCP**. En [Claude Desktop](https://modelcontextprotocol.io/docs/develop/connect-local-servers), abre Ajustes → Desarrollador → Editar configuración. Integra la entrada `tamiz` en `mcpServers` conservando otros servidores. Reinicia Claude Desktop. Actualiza la ruta si mueves el ejecutable. Tras enviar en Tamiz pide en Claude «Usa tamiz_read y responde a mi consulta con tamiz_reply usando su id». Autoriza las herramientas. La petición local caduca en cuatro minutos. Los clientes MCP configurados con este servidor pueden leer las peticiones pendientes. Para respuesta directa dentro de Tamiz, elige API.
-4. **API** admite claves en memoria o las variables `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` y `OPENCODE_GO_API_KEY`. Para [OpenCode Go](https://opencode.ai/docs/console/harnesses/) escribe el identificador de un modelo habilitado para Chat Completions. Las APIs pueden tener coste adicional.
-5. En modo revisión, pulsa **Revisar pasos** y revisa las variables y los supuestos antes de ejecutar. Cambiar la entrada puede descartar las propuestas. Cancelar descarta la respuesta, pero una petición ya enviada puede facturarse.
-
-Cada proveedor recibe las instrucciones de sintaxis, tu pregunta, la operación seleccionada, el último código ejecutado por el chat, hasta 80 nombres y tipos de columnas y, si existe, el intercambio anterior con ese proveedor abreviado. Tamiz no adjunta filas. Evita introducir información confidencial en nombres o consultas. Codex y Claude Desktop aplican además sus propias instrucciones y límites.
+Los proveedores seleccionados pueden recibir tu pregunta, contexto reciente, nombres y tipos de hasta 80 variables, estadísticas agregadas de la vista previa, operación seleccionada, código y resultados. Los nombres, etiquetas y filtros pueden contener información sensible. Revisa los permisos antes de usar datos reales. **Nuevo chat** borra el historial local del chat y conserva los nodos.
 
 ## English
 
-Ask questions, request actions or combine both. Try “Compute the mean of horas and explain it” with `prediccion.csv`. With one assistant, supported commands can add nodes immediately. Undo removes the batch. Enable **Review before creating nodes** to inspect changes first. Multiple providers always use review mode.
+Choose **Generate data with AI** at launch or open **Chat** with a dataset. Enter sends and Shift+Enter inserts a newline. Click an answer or write your own. Copy Markdown preserves tables and equations.
 
-**Share results for interpretation** is off by default. When enabled, the assistant may receive the selected node’s statistics. Combined requests can trigger a second call with computed results. Claude Desktop requires handling this second request too. Summaries and variable names can be sensitive. **New chat** clears the local conversation without modifying nodes.
+1. Ask “Simulate 300 students with study hours and a grade positively related to hours.” Tamiz generates up to 10,000 rows and 30 columns locally from a seeded recipe. Additional tables appear in **Data → Other tables**. Save each table separately.
+2. Open that table and ask “Compute grade quartiles and explain them.” Click a result to inspect its node. One assistant can add steps directly. Undo removes the batch. Multiple assistants propose changes for review.
+3. **Code without AI** accepts up to 24 R-style Tamiz commands offline. It does not execute arbitrary scripts.
 
-The editor supports the R-like functions listed under **Syntax**, up to 24 steps per run. Use decimal points, one command per line and `#` for comment lines. Review proposals with **Review steps** and run locally. Projects store nodes, excluding keys and conversations.
+ChatGPT uses Codex CLI login. Supported reasoning levels and remaining quota come from Codex. Auto uses the client default. Session tokens count reported usage, not monetary balances. OpenCode Go loads compatible models when connected. Enter API keys in memory or use OPENAI_API_KEY, ANTHROPIC_API_KEY or OPENCODE_GO_API_KEY.
 
-1. Open **Chat**, configure one or more assistants and choose **Open chat**. Use **Settings** to change access or **Code without AI** to work offline. Each selected provider receives a separate request. Try “Predict nota from horas and practicas”.
-2. **ChatGPT** requires [Codex CLI](https://developers.openai.com/codex/auth/) on PATH. Use `codex login` with an eligible ChatGPT account and restart Tamiz. Ephemeral requests expire after two minutes.
-3. **Claude Desktop** uses the official desktop account. Copy the MCP configuration. Under [Developer settings](https://modelcontextprotocol.io/docs/develop/connect-local-servers), edit the configuration and merge the tamiz entry into mcpServers. Restart Claude Desktop. Update the path if you move Tamiz. After sending in Tamiz, ask Claude to “Use tamiz_read and respond to my request via tamiz_reply with its id”. Approve the tools. Configured MCP clients can access pending requests for four minutes. Direct in-app calls require the API.
-4. **API** accepts in-memory keys or the environment variables listed above. Enter an enabled Chat Completions model ID for OpenCode Go. Usage may incur charges even after cancellation.
+For Claude Desktop merge the copied MCP settings into your configuration. With Claude Code installed, run `./tamiz-claude` on Linux or `claude --plugin-dir ./claude` on Windows from the extracted folder. Sign in through Claude and run `/tamiz:responder` to handle the pending request.
 
-Tamiz sends syntax instructions, your prompt, selected operation, last chat script, up to 80 column names and types and one abbreviated prior exchange per provider. It omits data rows. Keep confidential information out of names and prompts. Codex and Claude Desktop have their own context and usage limits.
-
-Provider icons from @lobehub/icons-static-png 2.13.0 under the [MIT license](../crates/vs-ui/assets/providers/LICENSE).
+Selected providers may receive prompts, recent context, up to 80 column names and types, aggregate preview statistics, selected operation, code and computed results. Labels and filters may contain sensitive information. Check permissions before using real datasets. New chat clears local chat history and preserves nodes.

@@ -73,6 +73,7 @@ pub(crate) struct Analisis {
 
 pub struct App {
     pub studio: crate::studio::Studio,
+    pub(crate) generated: Option<tempfile::TempDir>,
     excel: Option<crate::excel::Excel>,
     agregar_excel: bool,
     acerca: bool,
@@ -152,6 +153,7 @@ impl App {
         doc.pregunta = opciones.pregunta.unwrap_or_default();
         let mut app = Self {
             studio: Default::default(),
+            generated: None,
             excel: None,
             agregar_excel: false,
             acerca: false,
@@ -251,6 +253,7 @@ impl App {
     }
 
     fn tras_cambio(&mut self) {
+        self.disp.automaticos.clear();
         if self.doc.dataset.is_none() {
             self.lateral = Lateral::Datos;
             self.ver_datos = None;
@@ -370,7 +373,30 @@ impl App {
                         crate::contrastes::configurar(&self.doc, desde, q, previo);
                     }
                     self.editar(|d| {
-                        nuevo = d.agregar(desde, op).ok();
+                        let parent = if matches!(op, Operacion::Supervivencia(_))
+                            && !matches!(
+                                d.paso(desde).map(|p| &p.op),
+                                Some(
+                                    Operacion::Tabla {
+                                        modo: c::Shape::Select | c::Shape::Assemble,
+                                        ..
+                                    } | Operacion::Calcular { .. }
+                                )
+                            ) {
+                            let Ok(s) = d.agregar(
+                                desde,
+                                Operacion::Tabla {
+                                    modo: c::Shape::Select,
+                                    columnas: d.columnas_salida(desde),
+                                },
+                            ) else {
+                                return;
+                            };
+                            s
+                        } else {
+                            desde.to_owned()
+                        };
+                        nuevo = d.agregar(&parent, op).ok();
                         d.solo_calculo(nuevo.as_ref())
                     });
                 }
@@ -716,6 +742,7 @@ impl App {
                     format!("{rows} filas · {width} variables")
                 }
             }
+            c::Step::Survival { survival: r, .. } => crate::supervivencia::stat(r),
             c::Step::Test { report, .. } => {
                 format!("{} · n = {}", crate::contrastes::p(report.p), report.n)
             }
@@ -827,6 +854,8 @@ impl App {
                 ui.add_space(10.);
                 ui.collapsing(crate::textos::tr("Historial de versiones"), |ui| {
                     ui.strong(env!("CARGO_PKG_VERSION"));
+                    ui.label(if crate::textos::ingles(){"Survival models, linked results, Markdown, synthetic data and Codex usage."}else{"Supervivencia, resultados enlazados, Markdown, datos simulados y consumo de Codex."});
+                    ui.strong("0.0.5");
                     ui.label(if crate::textos::ingles(){"Dedicated chat, access checks and animated proposals."}else{"Chat independiente, comprobación de acceso y propuestas animadas."});
                     ui.strong("0.0.4");
                     ui.label(if crate::textos::ingles(){"Code, AI, regression plots and significance."}else{"Código, IA, gráficos de regresión y significación."});
@@ -851,7 +880,20 @@ impl App {
         self.sesion.recibir(&self.doc);
         self.fin_guardado();
         if let Importacion::Revisar { ruta, .. } = &self.sesion.importacion {
-            if crate::excel::admite(ruta) && self.agregar_excel {
+            if self
+                .generated
+                .as_ref()
+                .is_some_and(|d| ruta.starts_with(d.path()))
+            {
+                if self.doc.dataset.is_some() {
+                    self.agregar_tabla();
+                } else {
+                    self.confirmar_importacion();
+                    self.pestana = inspector::Pestana::Studio;
+                    self.studio.start = false;
+                }
+                self.generated = None;
+            } else if crate::excel::admite(ruta) && self.agregar_excel {
                 self.agregar_tabla();
             } else if self.ejemplo_media || crate::excel::admite(ruta) {
                 self.confirmar_importacion();
@@ -862,6 +904,12 @@ impl App {
             .map(|o| (o, self.pagina * u64::from(crate::sesion::FILAS_POR_PAGINA)));
         self.sesion.mostrar(objetivo);
         self.sesion.tick(ahora, &self.doc);
+        if matches!(
+            self.sesion.importacion,
+            Importacion::Error { .. } | Importacion::Cancelada { .. } | Importacion::Inactiva
+        ) {
+            self.generated = None;
+        }
         self.archivos_soltados(&ctx);
         self.cierre(&ctx);
         if self.excel.is_none() {
@@ -910,6 +958,19 @@ impl App {
                 });
         } else {
             self.editor(ui);
+        }
+        if self.studio.start && self.doc.dataset.is_none() {
+            let modal = egui::Modal::new(egui::Id::unique("start_ai")).show(&ctx, |ui| {
+                ui.set_width(440f32.min(ui.ctx().content_rect().width() - 48.));
+                ui.set_height(590f32.min(ui.ctx().content_rect().height() - 60.));
+                if ui.button(crate::textos::tr("Cerrar")).clicked() {
+                    self.studio.start = false;
+                }
+                crate::studio::panel(self, ui);
+            });
+            if modal.should_close() {
+                self.studio.start = false;
+            }
         }
         biblioteca::mostrar_paleta(self, &ctx);
         if let Some(excel) = &mut self.excel {
@@ -1854,7 +1915,20 @@ impl App {
         let impacto = self.doc.impacto_borrado(&id);
         let nombre = catalogo::titulo_paso(&paso.op, &self.formato);
         let mut decision: Option<Option<bool>> = None;
-        let puede_reconectar = paso.entrada.is_some() && !impacto.is_empty();
+        let saltaria_selector = paso
+            .entrada
+            .as_deref()
+            .and_then(|id| self.doc.paso(id))
+            .is_some_and(|p| p.op == Operacion::Fuente)
+            && self.doc.pasos.iter().any(|p| {
+                matches!(p.op,Operacion::Calcular{operador,..} if operador.is_model())
+                    && (p.entrada.as_ref() == Some(&id)
+                        || p.enlaces
+                            .values()
+                            .chain(p.op.enlace())
+                            .any(|e| e.origen == id))
+            });
+        let puede_reconectar = paso.entrada.is_some() && !impacto.is_empty() && !saltaria_selector;
         let respuesta = egui::Modal::new(Id::unique("confirmar_borrado")).show(ctx, |ui| {
             ui.set_width(440.0);
             ui.horizontal(|ui| {

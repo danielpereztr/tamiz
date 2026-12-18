@@ -131,6 +131,7 @@ fn explicacion(app: &mut App, ui: &mut Ui) {
             .map(|p| p.op.id_catalogo())
     });
     match id {
+        Some(id @ ("km" | "logrank" | "cox")) => crate::supervivencia::explain(ui, id),
         Some(id) => ficha::panel(app, ui, id),
         None => {
             ui.label(tema::titulo(t("explicacion.vacia.titulo")));
@@ -163,6 +164,11 @@ fn contenido(app: &mut App, ui: &mut Ui, id: &str) {
     // Cabecera: operación, categoría y «¿Qué hace?».
     ui.horizontal(|ui| {
         let estilo = match &paso.op {
+            Operacion::Supervivencia(_) => Some((
+                crate::supervivencia::family(),
+                crate::supervivencia::color(),
+                Icono::Media,
+            )),
             Operacion::Contraste(q) => Some((
                 if crate::textos::ingles() {
                     "Tests"
@@ -190,7 +196,7 @@ fn contenido(app: &mut App, ui: &mut Ui, id: &str) {
             ui.label(tema::titulo(catalogo::titulo_paso(&paso.op, &f)));
         });
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if modelo.is_some() {
+            if modelo.is_some() || matches!(paso.op, Operacion::Supervivencia(_)) {
                 if iconos::boton_icono(ui, Icono::Ayuda, crate::textos::tr("Ayuda del modelo"))
                     .clicked()
                 {
@@ -294,8 +300,15 @@ fn contenido(app: &mut App, ui: &mut Ui, id: &str) {
             return;
         }
     }
-    if paso.pendiente() {
+    if paso.pendiente() && !matches!(paso.op, Operacion::Supervivencia(_)) {
         ui.strong(crate::textos::tr("Conecta las variables"));
+        if paso.entrada.is_none() {
+            ui.label(if crate::textos::ingles() {
+                "Use the outputs of Select variables, a calculation or a new table."
+            } else {
+                "Usa las salidas de Elegir variables, un cálculo o una tabla creada."
+            });
+        }
         ui.label(crate::textos::tr("Arrastra una predictora a X y la variable que quieres predecir a Y, en cualquier orden."));
         if let Some(op) = modelo
             && let Some(m) = catalogo::MODELOS
@@ -375,7 +388,10 @@ fn contenido(app: &mut App, ui: &mut Ui, id: &str) {
             app.encuadrar = true;
             return;
         }
-    } else if paso.entrada.is_some() && paso.op.id_catalogo() != "assemble" {
+    } else if !matches!(paso.op, Operacion::Supervivencia(_))
+        && paso.entrada.is_some()
+        && paso.op.id_catalogo() != "assemble"
+    {
         entrada(app, ui, id);
         ui.add_space(6.0);
     }
@@ -383,6 +399,21 @@ fn contenido(app: &mut App, ui: &mut Ui, id: &str) {
     let enfocar = std::mem::take(&mut app.enfocar_inspector);
     match &paso.op {
         Operacion::Tabla { modo, columnas } => configurar_tabla(app, ui, id, *modo, columnas),
+        Operacion::Supervivencia(q) => {
+            let mut updated = q.clone();
+            if let Some(source) = &paso.entrada {
+                crate::supervivencia::config(
+                    ui,
+                    &mut updated,
+                    app.doc.numericas(source),
+                    app.doc.columnas_salida(source),
+                );
+            }
+            if updated != *q {
+                set_op(app, id, |op| *op = Operacion::Supervivencia(updated));
+                return;
+            }
+        }
         Operacion::Contraste(q) => {
             if let Some(new) = crate::contrastes::panel(app, ui, id, q, &estado) {
                 set_op(app, id, |op| *op = Operacion::Contraste(new));

@@ -32,6 +32,10 @@ pub struct Node {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum Operation {
+    Survival {
+        input: String,
+        spec: Survival,
+    },
     Test {
         input: String,
         test: Hypothesis,
@@ -162,6 +166,10 @@ pub enum OkStatus {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Step {
+    Survival {
+        id: String,
+        survival: std::sync::Arc<SurvivalReport>,
+    },
     Test {
         id: String,
         report: Box<TestReport>,
@@ -410,3 +418,105 @@ pub use hypothesis::*;
 
 /// Internal join by original source row. Never inferred from equal table lengths.
 pub const SOURCE_ROW_KEY: &str = "\0tamiz:source-row";
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Survival {
+    pub time: String,
+    pub event: String,
+    pub method: SurvivalMethod,
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum SurvivalMethod {
+    KaplanMeier,
+    LogRank(String),
+    Cox(Vec<String>),
+}
+impl Survival {
+    pub fn columns(&self) -> Vec<&str> {
+        let mut cols = vec![self.time.as_str(), self.event.as_str()];
+        match &self.method {
+            SurvivalMethod::KaplanMeier => (),
+            SurvivalMethod::LogRank(g) => cols.push(g),
+            SurvivalMethod::Cox(xs) => cols.extend(xs.iter().map(String::as_str)),
+        }
+        cols
+    }
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SurvivalReport {
+    pub n: u64,
+    pub missing: u64,
+    pub events: u64,
+    pub curves: Vec<SurvivalCurve>,
+    pub horizon: f64,
+    pub concordance: Option<f64>,
+    pub log_rank: Option<f64>,
+    pub terms: Vec<Hazard>,
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SurvivalCurve {
+    pub name: String,
+    pub n: u64,
+    pub events: u64,
+    pub median: Option<f64>,
+    pub rmst: f64,
+    pub points: Vec<SurvivalPoint>,
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SurvivalPoint {
+    pub time: f64,
+    pub risk: u64,
+    pub events: u64,
+    pub censored: u64,
+    pub probability: f64,
+    pub lower: f64,
+    pub upper: f64,
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Hazard {
+    pub name: String,
+    pub beta: f64,
+    pub se: f64,
+    pub ratio: f64,
+    pub lower: f64,
+    pub upper: f64,
+    pub p: f64,
+}
+impl SurvivalReport {
+    pub fn metrics(&self) -> Vec<(String, f64)> {
+        let mut m = vec![
+            ("events".into(), self.events as f64),
+            ("censored".into(), (self.n - self.events) as f64),
+        ];
+        if let Some(v) = self.concordance {
+            m.push(("Harrell_C_in_sample".into(), v))
+        }
+        if let Some(p) = self.log_rank {
+            m.push(("logrank_p".into(), p))
+        }
+        if !self.curves.is_empty() {
+            m.push(("horizon".into(), self.horizon));
+        }
+        for c in &self.curves {
+            m.push((format!("n_{}", c.name), c.n as f64));
+            m.push((format!("events_{}", c.name), c.events as f64));
+            if let Some(v) = c.median {
+                m.push((format!("median_{}", c.name), v))
+            }
+            m.push((format!("RMST_{}", c.name), c.rmst));
+        }
+        for t in &self.terms {
+            for (label, v) in [
+                ("HR", t.ratio),
+                ("lower95", t.lower),
+                ("upper95", t.upper),
+                ("p", t.p),
+                ("beta", t.beta),
+                ("SE", t.se),
+            ] {
+                m.push((format!("{label}_{}", t.name), v))
+            }
+        }
+        m
+    }
+}

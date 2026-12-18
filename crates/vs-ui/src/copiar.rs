@@ -141,6 +141,13 @@ impl Tabla {
                 add(crate::textos::tr("Filas"), *rows as f64);
                 add("Variables", *width as f64);
             }
+            Step::Survival { survival: r, .. } => {
+                add("n", r.n as f64);
+                add(crate::textos::tr("Ausentes"), r.missing as f64);
+                for (k, v) in r.metrics() {
+                    add(&k, v)
+                }
+            }
             Step::Test { report: r, .. } => {
                 add("n", r.n as f64);
                 add(crate::textos::tr("Ausentes"), r.missing as f64);
@@ -546,7 +553,10 @@ impl Tabla {
         let mut rows = Vec::new();
         for paso in &app.doc.pasos {
             match &paso.op {
-                Operacion::Contraste(_) | Operacion::Par { .. } | Operacion::Resumir { .. } => {}
+                Operacion::Supervivencia(_)
+                | Operacion::Contraste(_)
+                | Operacion::Par { .. }
+                | Operacion::Resumir { .. } => {}
                 Operacion::Calcular { operador, .. } if operador.is_model() => {}
                 _ => continue,
             }
@@ -554,6 +564,7 @@ impl Tabla {
                 continue;
             };
             let (n, excluded) = match &step {
+                Step::Survival { survival: r, .. } => (r.n, r.missing),
                 Step::Test { report, .. } => (report.n, report.missing),
                 Step::Pair { n, missing, .. }
                 | Step::Mean { n, missing, .. }
@@ -587,6 +598,11 @@ impl Tabla {
                 ])
             };
             match step {
+                Step::Survival { survival: r, .. } => {
+                    for (k, v) in r.metrics() {
+                        add(&k, v)
+                    }
+                }
                 Step::Test { report, .. } => add("p", report.p),
                 Step::Pair { value, .. } => add(catalogo::nombre(paso.op.id_catalogo()), value),
                 Step::Mean { value, .. } => add(crate::textos::tr("Media"), value),

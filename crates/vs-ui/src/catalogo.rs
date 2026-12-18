@@ -239,6 +239,9 @@ pub fn nombre_medida(medida: Medida, f: &Formato) -> String {
 /// Título de la tarjeta de un paso.
 pub fn titulo_paso(op: &Operacion, f: &Formato) -> String {
     match op {
+        Operacion::Supervivencia(q) => {
+            crate::supervivencia::title(crate::supervivencia::key(q)).into()
+        }
         Operacion::Contraste(q) => crate::contrastes::nombre(q.kind).into(),
         Operacion::Tabla { .. } | Operacion::Par { .. } => nombre(op.id_catalogo()).to_owned(),
         Operacion::Fuente => nombre("source").to_owned(),
@@ -288,6 +291,11 @@ pub fn texto_no_cumple(columna: &str, condicion: Condicion, f: &Formato) -> Stri
 pub fn expresion(op: &Operacion, f: &Formato) -> String {
     match op {
         Operacion::Tabla { columnas, .. } => columnas.join(", "),
+        Operacion::Supervivencia(q) => format!(
+            "{}({})",
+            crate::supervivencia::key(q),
+            q.columns().join(", ")
+        ),
         Operacion::Contraste(q) => crate::contrastes::descripcion(q),
         Operacion::Par { x, y, .. } => format!("{x} · {y}"),
         Operacion::Fuente => String::new(),

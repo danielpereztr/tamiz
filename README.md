@@ -1,14 +1,18 @@
 # Tamiz
 
-**English** · [Español](README.es.md) · [Download 0.0.5](https://github.com/danielpereztr/tamiz/releases/tag/0.0.5)
+**English** · [Español](README.es.md) · [Download 0.0.6](https://github.com/danielpereztr/tamiz/releases/tag/0.0.6)
 
 Tamiz is a desktop app for building statistical analyses by connecting data, variables and models. Follow a row through a filter, compare two branches, or connect several predictors to a regression and inspect the coefficients. Calculations run locally in Rust.
 
 ![Two branches compare the mean before and after filtering. The inspector explains which rows were excluded.](docs/screenshots/mean.png)
 
+## Survival analysis
+
+Open `ejemplos/supervivencia.csv` and choose **Models → Survival**. Connect `meses` (time) and `evento` (1 for event and 0 for censoring). Compare the two groups with log-rank or fit an adjusted Cox model with `grupo` and `edad`. Run `Rscript contract/survival.R` for reference results.
+
 ## Code and optional AI
 
-In **Chat**, ask “What is regression?” or “Calculate the mean of horas”. One assistant can add nodes directly and you can undo the batch. Enable **Share results for interpretation** to combine calculation and explanation. [Chat guide](docs/assistants.md#english).
+In **Chat**, ask “What is regression?” or “Calculate the mean of horas”. One assistant can add nodes directly and you can undo the batch. Ask for a calculation and an explanation, then click a result to inspect its node. [Chat guide](docs/assistants.md#english).
 
 Open `ejemplos/prediccion.csv`, select the table and open **Chat → Code without AI**. Try these commands offline without R or an account.
 
@@ -27,8 +31,8 @@ The filter excludes two zeros before taking the logarithm. Both analyses use the
 
 | Platform | Portable package | After extracting the entire archive |
 | --- | --- | --- |
-| Windows x64 | [Download ZIP](https://github.com/danielpereztr/tamiz/releases/download/0.0.5/Tamiz-0.0.5-windows-x86_64.zip) | Open `Tamiz.exe`. |
-| Linux x86-64 | [Download tar.gz](https://github.com/danielpereztr/tamiz/releases/download/0.0.5/Tamiz-0.0.5-linux-x86_64.tar.gz) | Open a terminal in the extracted folder and run `./Tamiz`. |
+| Windows x64 | [Download ZIP](https://github.com/danielpereztr/tamiz/releases/download/0.0.6/Tamiz-0.0.6-windows-x86_64.zip) | Open `Tamiz.exe`. |
+| Linux x86-64 | [Download tar.gz](https://github.com/danielpereztr/tamiz/releases/download/0.0.6/Tamiz-0.0.6-linux-x86_64.tar.gz) | Open a terminal in the extracted folder and run `./Tamiz`. |
 
 Keep the **ejemplos** folder next to the executable. Choose **English** on the welcome screen to switch from Spanish. Both builds require OpenGL. The Linux build targets recent systems with glibc 2.39 or later. We tested the Windows build under Wine. Native Windows testing is still pending.
 

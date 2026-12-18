@@ -19,6 +19,7 @@ dest=$(realpath -m "${1:-$base/releases/$version}")
 mkdir -p "$dest" "$tmp/Tamiz/ejemplos"
 install -m 644 contract/scores.csv ejemplos/*.csv ejemplos/*.tamiz crates/vs-ui/tests/encuesta.xlsx "$tmp/Tamiz/ejemplos/"
 install -m 644 crates/vs-ui/assets/providers/LICENSE "$tmp/Tamiz/LICENSE-LobeHub.txt"
+install -m 644 crates/vs-ui/assets/LICENSE-STIX.txt "$tmp/Tamiz/"
 cat >"$tmp/Tamiz/LEEME.txt" <<TXT
 Tamiz $version · Daniel Pérez-Troncoso · https://danielpereztr.github.io
 
@@ -35,8 +36,12 @@ install -m 755 "$base/release/vs-desktop" "$tmp/Tamiz/Tamiz"
 "$tmp/Tamiz/Tamiz" --demo >/dev/null
 lin=Tamiz-$version-linux-x86_64.tar.gz
 win=Tamiz-$version-windows-x86_64.zip
+cp -R integrations/claude "$tmp/Tamiz/claude"
+install -m 755 integrations/tamiz-claude "$tmp/Tamiz/tamiz-claude"
 tar -C "$tmp" -czf "$tmp/$lin" Tamiz
 rm "$tmp/Tamiz/Tamiz"
+rm "$tmp/Tamiz/tamiz-claude"
+sed -i 's|/Tamiz"|/Tamiz.exe"|' "$tmp/Tamiz/claude/.mcp.json"
 convert crates/vs-ui/assets/ventana.png -define icon:auto-resize=256,128,64,48,32,16 "$tmp/tamiz.ico"
 cat >"$tmp/app.rc" <<RC
 1 ICON "tamiz.ico"

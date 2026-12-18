@@ -38,6 +38,19 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
 
 fn contenido(app: &mut App, ui: &mut Ui) {
     if let Some(id) = app.sel.as_deref()
+        && let Some(p) = app.doc.paso(id)
+        && let Operacion::Supervivencia(q) = &p.op
+    {
+        if let EstadoPaso::Vigente(c::Step::Survival { survival: r, .. }) = app.estado(id) {
+            crate::supervivencia::report(ui, q, &r);
+            return;
+        }
+        if p.pendiente() {
+            ui.label(crate::supervivencia::help(crate::supervivencia::key(q)));
+            return;
+        }
+    }
+    if let Some(id) = app.sel.as_deref()
         && let Some(Operacion::Contraste(q)) = app.doc.paso(id).map(|p| &p.op)
         && let EstadoPaso::Vigente(c::Step::Test { report, .. }) = app.estado(id)
     {

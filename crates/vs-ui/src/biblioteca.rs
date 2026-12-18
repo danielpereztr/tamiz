@@ -363,14 +363,14 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
             if estado.seccion == Seccion::Modelos || !estado.filtro.is_empty() {
                 let mut grupo = "";
                 for (id, op, ayuda) in modelos(&estado.filtro) {
-                    let (familia, color, _) = catalogo::familia(op);
+                    let (familia, color, _) = estilo_modelo(op);
                     if grupo != familia {
                         ui.add_space(10.);
                         ui.label(tema::seccion(familia).color(color));
                         grupo = familia;
                     }
                     alguna = true;
-                    if ficha_modelo(ui, op, ayuda, false).clicked() && destino.is_some() {
+                    if ficha_modelo(ui, id, op, ayuda, false).clicked() && destino.is_some() {
                         accion = Some(Accion::Anadir(id));
                     }
                     ui.add_space(4.);
@@ -634,13 +634,13 @@ pub fn mostrar_paleta(app: &mut App, ctx: &egui::Context) {
                         }
                         let mut grupo = "";
                         for (j, &(id, op, ayuda)) in modelos.iter().enumerate() {
-                            let (familia, color, _) = catalogo::familia(op);
+                            let (familia, color, _) = estilo_modelo(op);
                             if grupo != familia {
                                 ui.label(tema::seccion(familia).color(color));
                                 grupo = familia;
                             }
                             let i = candidatas.len() + j;
-                            let fila = ficha_modelo(ui, op, ayuda, i == estado.indice);
+                            let fila = ficha_modelo(ui, id, op, ayuda, i == estado.indice);
                             if fila.clicked() {
                                 accion = Some(Accion::Anadir(id))
                             }
@@ -736,28 +736,66 @@ fn fila_paleta(
     }
     (accion, fila.hovered())
 }
-fn modelos(filtro: &str) -> impl Iterator<Item = (&'static str, c::Arithmetic, &'static str)> + '_ {
-    catalogo::MODELOS
-        .iter()
-        .copied()
-        .map(|(id, op, ayuda)| (id, op, crate::textos::tr(ayuda)))
-        .filter(move |(_, op, ayuda)| {
-            let nombre = catalogo::nombre_aritmetica(*op);
-            let familia = catalogo::familia(*op).0;
+fn estilo_modelo(op: Option<c::Arithmetic>) -> (&'static str, egui::Color32, Icono) {
+    op.map(catalogo::familia).unwrap_or_else(|| {
+        (
+            crate::supervivencia::family(),
+            crate::supervivencia::color(),
+            Icono::Media,
+        )
+    })
+}
+fn modelos(
+    filtro: &str,
+) -> impl Iterator<Item = (&'static str, Option<c::Arithmetic>, &'static str)> + '_ {
+    use crate::supervivencia as sv;
+    ["km", "logrank", "cox"]
+        .into_iter()
+        .map(|id| (id, None, sv::help(id)))
+        .chain(
+            catalogo::MODELOS
+                .iter()
+                .map(|&(id, op, ayuda)| (id, Some(op), crate::textos::tr(ayuda))),
+        )
+        .filter(move |&(id, op, ayuda)| {
+            let nombre = op
+                .map(catalogo::nombre_aritmetica)
+                .unwrap_or_else(|| sv::title(id));
+            let familia = estilo_modelo(op).0;
             catalogo::coincide_texto(
                 filtro,
-                &(if crate::textos::ingles() {
-                    format!("{nombre} {familia} {ayuda} model prediction")
-                } else {
-                    format!("{nombre} {familia} {ayuda} modelo predicción")
-                }),
+                &format!(
+                    "{nombre} {familia} {ayuda} {id} modelo model {}",
+                    if op.is_some() {
+                        "prediction predicción"
+                    } else {
+                        "survival"
+                    }
+                ),
             )
         })
 }
-
-fn ficha_modelo(ui: &mut Ui, op: c::Arithmetic, ayuda: &str, activo: bool) -> egui::Response {
-    let nombre = catalogo::nombre_aritmetica(op);
-    let (_, color, icono) = catalogo::familia(op);
+fn ficha_modelo(
+    ui: &mut Ui,
+    id: &str,
+    op: Option<c::Arithmetic>,
+    ayuda: &str,
+    activo: bool,
+) -> egui::Response {
+    let nombre = op
+        .map(catalogo::nombre_aritmetica)
+        .unwrap_or_else(|| crate::supervivencia::title(id));
+    let (_, color, icono) = estilo_modelo(op);
+    ficha_generica(ui, nombre, ayuda, activo, color, icono)
+}
+fn ficha_generica(
+    ui: &mut Ui,
+    nombre: &str,
+    ayuda: &str,
+    activo: bool,
+    color: egui::Color32,
+    icono: Icono,
+) -> egui::Response {
     let fila = egui::Frame::new()
         .inner_margin(8)
         .corner_radius(8)

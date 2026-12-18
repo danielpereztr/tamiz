@@ -11,6 +11,7 @@ use std::{
 use vs_contract::*;
 
 mod hypotheses;
+mod survival;
 const MAX_CELLS: usize = 20_000_000;
 const BLOCK: usize = 4096;
 
@@ -183,10 +184,19 @@ impl Session {
             let mut writer = csv::WriterBuilder::new()
                 .has_headers(false)
                 .from_writer(&mut tmp);
+            let metrics;
             let result = match step {
                 Some(Step::Mean {
                     value, n, missing, ..
                 }) => Some((*n, *missing, vec![("media", *value)])),
+                Some(Step::Survival { survival: r, .. }) => {
+                    metrics = r.metrics();
+                    Some((
+                        r.n,
+                        r.missing,
+                        metrics.iter().map(|(s, v)| (s.as_str(), *v)).collect(),
+                    ))
+                }
                 Some(Step::Test { report, .. }) => {
                     Some((report.n, report.missing, report.metrics()))
                 }
@@ -271,7 +281,8 @@ impl Session {
             let types = if matches!(
                 step,
                 Some(
-                    Step::Test { .. }
+                    Step::Survival { .. }
+                        | Step::Test { .. }
                         | Step::Mean { .. }
                         | Step::Pair { .. }
                         | Step::Summary { .. }
@@ -534,6 +545,7 @@ impl Session {
                     expr: Expression::Fit { link: Some(_), .. },
                     ..
                 } | Operation::Join { .. }
+                    | Operation::Survival { .. }
                     | Operation::Test { .. }
                     | Operation::Mean { .. }
                     | Operation::Summary { .. }
@@ -581,6 +593,15 @@ impl Session {
                 } => {}
                 Operation::Mean { column, .. } | Operation::Summary { column, .. } => {
                     numeric(column)?
+                }
+                Operation::Survival { spec, .. } => {
+                    numeric(&spec.time)?;
+                    numeric(&spec.event)?;
+                    if let SurvivalMethod::Cox(xs) = &spec.method {
+                        for x in xs {
+                            numeric(x)?;
+                        }
+                    }
                 }
                 Operation::Test { test, .. } => {
                     if !test.kind.categorical() {
@@ -704,6 +725,7 @@ impl Session {
                         width: table.columns.len(),
                     }
                 }
+                Operation::Survival { spec, .. } => survival::run(&table, id, spec, cancelled)?,
                 Operation::Test { test, .. } => hypotheses::run(&table, id, test, cancelled)?,
                 Operation::Pair {
                     x, y, correlation, ..
@@ -983,7 +1005,8 @@ impl Session {
             && (!(1..=200).contains(&limit)
                 || matches!(
                     plan.last().unwrap().operation,
-                    Operation::Test { .. }
+                    Operation::Survival { .. }
+                        | Operation::Test { .. }
                         | Operation::Pair { .. }
                         | Operation::Mean { .. }
                         | Operation::Summary { .. }
@@ -1196,6 +1219,15 @@ impl Session {
                             _ => {}
                         }
                         match op {
+                            Operation::Survival { spec, .. } => {
+                                let names = spec.columns();
+                                if names.iter().any(|name| !columns.contains(*name))
+                                    || names.iter().collect::<HashSet<_>>().len() != names.len()
+                                {
+                                    return Err(error("UNKNOWN_COLUMN", "column"));
+                                }
+                                None
+                            }
                             Operation::Test { test, .. } => {
                                 if !columns.contains(test.x.as_str())
                                     || (!test.kind.single() && !columns.contains(test.y.as_str()))
@@ -1323,7 +1355,8 @@ impl Session {
 fn parent(op: &Operation) -> Option<&str> {
     match op {
         Operation::Source { .. } => None,
-        Operation::Test { input, .. }
+        Operation::Survival { input, .. }
+        | Operation::Test { input, .. }
         | Operation::Pair { input, .. }
         | Operation::Join { input, .. }
         | Operation::Rename { input, .. }

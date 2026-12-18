@@ -2742,6 +2742,16 @@ fn studio_script() {
     ] {
         assert!(crate::studio::code::plan(&before, &base, x).is_err());
     }
+    let model = crate::studio::code::plan(&before, &base, "lm(nota ~ horas + practicas)").unwrap();
+    assert_eq!(model.ids.len(), 2);
+    assert_eq!(
+        model.doc.columnas_salida(&model.ids[0]),
+        ["horas", "nota", "practicas"]
+    );
+    assert_eq!(
+        model.doc.paso(&model.ids[1]).unwrap().entrada.as_ref(),
+        Some(&model.ids[0])
+    );
     let script = "filter(horas > 0)\nlx <- log(horas)\nmean(lx)\nlm(nota ~ lx)";
     let plan = crate::studio::code::plan(&before, &base, script).unwrap();
     assert_eq!(plan.ids.len(), 4);
@@ -2754,9 +2764,8 @@ fn studio_script() {
     pasos(&mut h, 5);
     captura(&mut h, "chat");
     if std::env::var_os("TAMIZ_LIVE_DEMO").is_some() {
-        h.state_mut().studio.share = true;
         h.state_mut().studio.prompt =
-            "Calcula la media de horas y explícame el resultado en una frase.".into();
+            "Sácale el máximo jugo a esta base de datos con los análisis más importantes que puedas encontrar.".into();
         pasos(&mut h, 4);
         h.get_by_label("Enviar").click();
         pasos(&mut h, 4);
@@ -2764,7 +2773,7 @@ fn studio_script() {
             pasos(&mut h, 2);
             if let Some(answer) = h.state().studio.response() {
                 let a = answer.as_ref().unwrap();
-                if a.contains("\n\n") {
+                if h.state().studio.finished() && !a.is_empty() {
                     break;
                 }
             }
@@ -2772,8 +2781,9 @@ fn studio_script() {
         }
         let a = h.state().studio.response().unwrap().as_ref().unwrap();
         eprintln!("LIVE {a}");
-        assert!(a.contains("5.01125") && a.contains("\n\n"));
-        assert_eq!(h.state().doc.pasos.len(), before.pasos.len() + 1);
+        assert!(h.state().studio.details().is_some() && !a.is_empty());
+        assert!(h.state().doc.pasos.len() >= before.pasos.len() + 3);
+        captura(&mut h, "explore");
         return;
     }
     assert!(h.query_by_label("Código sin IA").is_none());
@@ -2796,6 +2806,20 @@ fn studio_script() {
     pasos(&mut h, 4);
     h.get_by_label("Nuevo chat").click();
     pasos(&mut h, 4);
+    let selection = h.state().sel.clone();
+    h.state_mut().studio.fake(&base,rev,selection,"RUN\nmedian(nota)\nmedian(horas)\nmedian(practicas)\nspearman(horas,nota)\nspearman(practicas,nota)\nspearman(curva,nota)");
+    pasos(&mut h, 25);
+    assert_eq!(h.state().doc.pasos.len(), 7);
+    let bounds = crate::lienzo::encuadre(h.state()).unwrap();
+    assert!(bounds.height() < 900.);
+    if std::env::var_os("VS_UI_CAPTURAS").is_some() {
+        std::thread::sleep(Duration::from_secs(1));
+        pasos(&mut h, 5);
+        captura(&mut h, "compact");
+    }
+    h.state_mut().deshacer();
+    pasos(&mut h, 8);
+    let rev = h.state().sesion.revision();
     let sel = h.state().sel.clone();
     for answer in [
         "Hola",
@@ -2808,7 +2832,7 @@ fn studio_script() {
     }
     h.state_mut()
         .studio
-        .fake(&base, rev, sel.clone(), "RUN_EXPLAIN\nmean(horas)");
+        .fake(&base, rev, sel.clone(), "RUN\nmean(horas)");
     pasos(&mut h, 25);
     assert_eq!(h.state().doc.pasos.len(), before.pasos.len() + 1);
     let response = h.state().studio.response().unwrap().as_ref().unwrap();
@@ -2862,4 +2886,262 @@ fn studio_script() {
         [0.0001, 0.001, 0.01, 0.05, 0.1].map(crate::copiar::stars),
         ["***", "**", "*", ".", ""]
     );
+}
+
+#[test]
+fn supervivencia_r() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../ejemplos/supervivencia.csv"
+    );
+    let motor = vs_engine::LocalEngine::new(Arc::new(|| {})).unwrap();
+    let mut app = App::nueva(
+        Box::new(motor),
+        Opciones {
+            abrir_al_inicio: Some(path.into()),
+            ..Default::default()
+        },
+    );
+    app.sesion.agrupar = Duration::ZERO;
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1440., 960.))
+        .with_context_setup(tema::aplicar)
+        .build_ui_state(|ui, app: &mut App| app.mostrar(ui), app);
+    pasos(&mut h, 12);
+    h.get_by_label("Usar estos datos").click();
+    pasos(&mut h, 10);
+
+    let before = h.state().doc.clone();
+    let base = before.fuente().unwrap().id.clone();
+
+    for bad in [
+        "cox(meses,evento)",
+        "logrank(meses,evento,evento)",
+        "km(meses,foo)",
+    ] {
+        assert!(crate::studio::code::plan(&before, &base, bad).is_err());
+    }
+    let plan=crate::studio::code::plan(&before,&base,"select(meses,evento,grupo,edad)\nkm(meses,evento)\nlogrank(meses,evento,grupo)\ncox(meses,evento,grupo,edad)").unwrap();
+    h.state_mut().editar(|d| *d = plan.doc);
+    for (i, id) in plan.ids.iter().enumerate().skip(1) {
+        h.state_mut().seleccionar(Some(id.clone()));
+        pasos(&mut h, 25);
+        let state = h.state().estado(id);
+        let EstadoPaso::Vigente(c::Step::Survival { survival: r, .. }) = state else {
+            panic!("{state:?}")
+        };
+        assert_eq!((r.n, r.events, r.missing), (160, 100, 0));
+        match i {
+            1 => assert_eq!(r.curves.len(), 1),
+            2 => {
+                assert!((r.log_rank.unwrap() - 0.00230096138131).abs() < 1e-10);
+                for (g, m, v) in [
+                    (&r.curves[0], 9., 12.21279037),
+                    (&r.curves[1], 21., 19.56210290),
+                ] {
+                    assert_eq!(g.median, Some(m));
+                    assert!((g.rmst - v).abs() < 1e-7);
+                }
+                let a = r.curves[0].points.iter().find(|p| p.time == 6.).unwrap();
+                assert_eq!(a.risk, 51);
+                assert!((a.lower - 0.5571).abs() < 0.0001 && (a.upper - 0.7638).abs() < 0.0001);
+                captura(&mut h, "logrank");
+            }
+            _ => {
+                assert!((r.concordance.unwrap() - 0.6307405434204).abs() < 1e-10);
+                for (t, hr, se, p) in [
+                    (
+                        &r.terms[0],
+                        0.486478533795,
+                        0.20987787817,
+                        0.000596399494395,
+                    ),
+                    (
+                        &r.terms[1],
+                        1.030172851043,
+                        0.00767104221582,
+                        0.000106549600205,
+                    ),
+                ] {
+                    assert!(
+                        (t.ratio - hr).abs() < 1e-8
+                            && (t.se - se).abs() < 1e-8
+                            && (t.p - p).abs() < 1e-9
+                    );
+                }
+                captura(&mut h, "cox");
+            }
+        }
+    }
+
+    h.state_mut().deshacer();
+    pasos(&mut h, 10);
+    h.get_by_label("Chat").click();
+    pasos(&mut h, 5);
+    h.state_mut().studio.fixture();
+    pasos(&mut h, 4);
+    h.get_by_label("Abrir chat").click();
+    pasos(&mut h, 5);
+    let rev = h.state().sesion.revision();
+    let sel = h.state().sel.clone();
+    h.state_mut().studio.fake(
+        &base,
+        rev,
+        sel.clone(),
+        "CONFIRM ¿La variable evento está codificada como 1 para evento y 0 para censura?",
+    );
+    pasos(&mut h, 5);
+    h.get_by_label("Sí");
+    h.get_by_label("No");
+    h.get_by_label("Otra respuesta").click();
+    pasos(&mut h, 3);
+    h.state_mut().studio.fake(&base,rev,sel,"RUN\nselect(meses,evento,grupo,edad)\nlogrank(meses,evento,edad)\ncox(meses,evento,grupo,edad)\nquartiles(meses)");
+    pasos(&mut h, 40);
+    let answer = h.state().studio.response().unwrap().as_ref().unwrap();
+    assert!(
+        answer.contains("sin resultado")
+            && answer.contains("HR_grupo = 0.486479")
+            && answer.contains("Mediana = 9"),
+        "{answer}"
+    );
+    h.state_mut().deshacer();
+    pasos(&mut h, 8);
+    let rev = h.state().sesion.revision();
+    let sel = h.state().sel.clone();
+    h.state_mut().studio.fake(&base,rev,sel,"RUN\nselect(meses,evento,grupo,edad)\nkm(meses,evento)\nlogrank(meses,evento,grupo)\ncox(meses,evento,grupo)\ncox(meses,evento,edad)\ncox(meses,evento,grupo,edad)\nquartiles(edad)\ncount_missing(edad)");
+    pasos(&mut h, 50);
+    let app = h.state();
+    let mut disp = app.disp.clone();
+    let ids = app
+        .doc
+        .pasos
+        .iter()
+        .map(|p| p.id.clone())
+        .collect::<Vec<_>>();
+    disp.agrupar_resultados(&app.doc, &ids, egui::vec2(1684., 850.));
+    let mut right = 0f32;
+    for (i, p) in app.doc.pasos.iter().enumerate() {
+        let [x, y] = disp.posiciones[&p.id];
+        right = right.max(x);
+        for other in &app.doc.pasos[..i] {
+            let [a, b] = disp.posiciones[&other.id];
+            assert!(
+                (a - x).abs() >= 230.
+                    || b + crate::lienzo::alto(other) <= y
+                    || y + crate::lienzo::alto(p) <= b
+            );
+        }
+    }
+    assert!(
+        right - disp.posiciones[&base][0] >= 4. * 290.,
+        "{:?}",
+        disp.posiciones
+    );
+    let label = "Cox · grupo + edad\ngrupo p = 0,0006 · edad p = 0,0001";
+    h.get_by_label(label).scroll_to_me();
+    pasos(&mut h, 5);
+    h.get_by_label(label).click();
+    pasos(&mut h, 6);
+    assert_eq!(
+        h.state()
+            .doc
+            .paso(h.state().sel.as_ref().unwrap())
+            .unwrap()
+            .op
+            .id_catalogo(),
+        "cox"
+    );
+    captura(&mut h, "cox_link");
+}
+#[test]
+fn modelos_supervivencia_vacios() {
+    let (mut h, _) = banco((1440., 1000.));
+    abrir_scores_con_raton(&mut h);
+    h.get_by_label("Modelos").click();
+    pasos(&mut h, 5);
+    for id in ["km", "cox", "logrank"] {
+        let name = format!("+ {}", crate::supervivencia::title(id));
+        let role = egui::accesskit::Role::Button;
+        h.get_by_role_and_label(role, &name).scroll_to_me();
+        pasos(&mut h, 4);
+        h.get_by_role_and_label(role, &name).click();
+        pasos(&mut h, 6);
+        let app = h.state();
+        let p = app.doc.paso(app.sel.as_ref().unwrap()).unwrap();
+        assert!(p.pendiente() && p.op.id_catalogo() == id);
+        assert_eq!(
+            app.doc
+                .paso(p.entrada.as_ref().unwrap())
+                .unwrap()
+                .op
+                .id_catalogo(),
+            "select"
+        );
+        h.get_by_label("Explicación").click();
+        pasos(&mut h, 3);
+        h.get_by_label("Parámetros").click();
+        pasos(&mut h, 3);
+        h.state_mut().deshacer();
+        pasos(&mut h, 4);
+    }
+}
+
+#[test]
+fn chat_sintetico() {
+    let motor = vs_engine::LocalEngine::new(Arc::new(|| {})).unwrap();
+    let mut app = App::nueva(Box::new(motor), Opciones::default());
+    app.sesion.agrupar = Duration::ZERO;
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1440., 960.))
+        .with_context_setup(tema::aplicar)
+        .build_ui_state(|ui, app: &mut App| app.mostrar(ui), app);
+    pasos(&mut h, 5);
+    h.get_by_label("Generar datos con IA").click();
+    pasos(&mut h, 6);
+    h.state_mut().studio.fixture();
+    pasos(&mut h, 4);
+    h.get_by_label("Abrir chat").click();
+    pasos(&mut h, 5);
+    let rev = h.state().sesion.revision();
+    h.state_mut()
+        .studio
+        .fake("", rev, None, "CONFIRM ¿Quieres simular una tabla?");
+    pasos(&mut h, 5);
+    h.get_by_label("Otra respuesta").click();
+    pasos(&mut h, 3);
+    h.key_press_modifiers(Modifiers::SHIFT, Key::Enter);
+    pasos(&mut h, 3);
+    assert_eq!(h.state().studio.prompt, "\n");
+    let spec = r#"SYNTH {"name":"Muestra","rows":150,"seed":5,"columns":[{"name":"edad","type":"integer","min":18,"max":72},{"name":"grupo","type":"binary","p":0.5},{"name":"nota","type":"normal","mean":6,"sd":1.4}]}"#;
+    h.state_mut().studio.fake("", rev, None, spec);
+    pasos(&mut h, 35);
+    let app = h.state();
+    let d = app.doc.dataset.as_ref().unwrap();
+    assert_eq!(d.filas, 150);
+    assert!(d.nombre.starts_with("Simulada"));
+    let id = app.doc.fuente().unwrap().id.clone();
+    let rev = app.sesion.revision();
+    let sel = app.sel.clone();
+    h.state_mut().studio.fake(
+        &id,
+        rev,
+        sel.clone(),
+        r#"**Descripción de la muestra**
+
+| Grupo | Media |
+| --- | ---: |
+| A | 5,2 |
+| B | 6,3 |
+
+La media es $\bar{x}$.
+
+$$\frac{\sum_{i=1}^{n} x_i}{n}$$"#,
+    );
+    pasos(&mut h, 8);
+    h.get_by_label("Copiar Markdown");
+    captura(&mut h, "markdown");
+    h.state_mut().studio.fake(&id, rev, sel, spec);
+    pasos(&mut h, 32);
+    assert_eq!(h.state().otros.len(), 1);
+    assert_eq!(h.state().doc.fuente().unwrap().id, id);
 }

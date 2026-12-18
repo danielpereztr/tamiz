@@ -244,6 +244,7 @@ impl App {
         d.usar_dataset(datos);
         d.pasos.clone_from(&p.pasos);
         d.pregunta.clone_from(&p.pregunta);
+        self.disp.automaticos.clear();
         self.disp.posiciones.clone_from(&p.posiciones);
         self.editar(|doc| *doc = d);
         self.borradores.clear();

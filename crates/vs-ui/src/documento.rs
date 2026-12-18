@@ -149,6 +149,7 @@ impl Medida {
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Operacion {
+    Supervivencia(c::Survival),
     Contraste(c::Hypothesis),
     Categoria {
         columna: String,
@@ -234,7 +235,9 @@ impl Operacion {
     pub fn tipo(&self) -> TipoPaso {
         match self {
             Operacion::Tabla { .. } => TipoPaso::Tabla,
-            Operacion::Contraste(_) | Operacion::Par { .. } => TipoPaso::Resumir,
+            Operacion::Supervivencia(_) | Operacion::Contraste(_) | Operacion::Par { .. } => {
+                TipoPaso::Resumir
+            }
             Operacion::Fuente => TipoPaso::Fuente,
             Operacion::Calcular { .. } => TipoPaso::Calcular,
             Operacion::Categoria { .. } | Operacion::Filtrar { .. } => TipoPaso::Filtrar,
@@ -246,6 +249,7 @@ impl Operacion {
     pub fn id_catalogo(&self) -> &'static str {
         match self {
             Operacion::Tabla { modo, .. } => modo.id(),
+            Operacion::Supervivencia(q) => crate::supervivencia::key(q),
             Operacion::Contraste(_) => "hypothesis",
             Operacion::Par { pearson, .. } => {
                 if *pearson {
@@ -265,6 +269,7 @@ impl Operacion {
     pub fn columna(&self) -> Option<&str> {
         match self {
             Operacion::Tabla { columnas, .. } => columnas.first().map(String::as_str),
+            Operacion::Supervivencia(q) => Some(&q.time),
             Operacion::Contraste(q) => Some(&q.x),
             Operacion::Par { x, .. } => Some(x),
             Operacion::Fuente => None,
@@ -279,6 +284,7 @@ impl Operacion {
     pub fn columnas_usadas(&self) -> Vec<&str> {
         match self {
             Operacion::Tabla { columnas, .. } => columnas.iter().map(String::as_str).collect(),
+            Operacion::Supervivencia(q) => q.columns(),
             Operacion::Contraste(q) => {
                 if q.kind.single() {
                     vec![&q.x]
@@ -339,7 +345,8 @@ impl Paso {
         self.alias.get(col).map_or(col, String::as_str)
     }
     pub fn pendiente(&self) -> bool {
-        matches!(&self.op,Operacion::Calcular{columna,operando:Operando::Modelo{objetivo,..},..} if columna.is_empty() || objetivo.is_empty())
+        matches!(&self.op,Operacion::Supervivencia(q) if q.columns().contains(&"")||matches!(&q.method,c::SurvivalMethod::Cox(xs) if xs.is_empty()))
+            || matches!(&self.op,Operacion::Calcular{columna,operando:Operando::Modelo{objetivo,..},..} if columna.is_empty() || objetivo.is_empty())
     }
     pub fn visible(&self) -> Operacion {
         let mut op = self.op.clone();
@@ -365,6 +372,15 @@ impl Paso {
                         extras.iter_mut().for_each(rename)
                     }
                     Operando::Columna(v) => rename(v),
+                    _ => {}
+                }
+            }
+            Operacion::Supervivencia(q) => {
+                rename(&mut q.time);
+                rename(&mut q.event);
+                match &mut q.method {
+                    c::SurvivalMethod::Cox(xs) => xs.iter_mut().for_each(rename),
+                    c::SurvivalMethod::LogRank(g) => rename(g),
                     _ => {}
                 }
             }
@@ -569,6 +585,17 @@ impl Documento {
             return Err(ErrorEdicion::EntradaNoEsTabla);
         }
         let paso = self.paso(id).ok_or(ErrorEdicion::NoExiste)?;
+        if destino.op == Operacion::Fuente
+            && matches!(
+                paso.op,
+                Operacion::Calcular {
+                    operando: Operando::Modelo { .. },
+                    ..
+                }
+            )
+        {
+            return Err(ErrorEdicion::EntradaNoEsTabla);
+        }
         if paso.op == Operacion::Fuente {
             return Err(ErrorEdicion::NoExiste);
         }
@@ -785,7 +812,9 @@ impl Documento {
                         .map(str::to_owned)
                         .collect()
                 }
-                Operacion::Contraste(_) | Operacion::Par { .. } => columnas.clear(),
+                Operacion::Supervivencia(_) | Operacion::Contraste(_) | Operacion::Par { .. } => {
+                    columnas.clear()
+                }
                 Operacion::Categoria { .. } | Operacion::Filtrar { .. } => {}
                 Operacion::Resumir { .. } => columnas.clear(),
             }
@@ -1044,6 +1073,15 @@ impl Documento {
     pub fn operacion_sugerida(&self, entrada: &str, id: &str) -> Option<Operacion> {
         let columna = self.columna_sugerida(entrada);
         Some(match id {
+            "km" | "logrank" | "cox" => Operacion::Supervivencia(c::Survival {
+                time: String::new(),
+                event: String::new(),
+                method: match id {
+                    "km" => c::SurvivalMethod::KaplanMeier,
+                    "logrank" => c::SurvivalMethod::LogRank(String::new()),
+                    _ => c::SurvivalMethod::Cox(vec![]),
+                },
+            }),
             "source" => Operacion::Fuente,
             "assemble" => Operacion::Tabla {
                 modo: c::Shape::Assemble,
@@ -1275,6 +1313,10 @@ fn a_nodo(paso: &Paso, dataset: &str) -> Option<c::Node> {
             kind: *modo,
             columns: columnas.clone(),
         },
+        Operacion::Supervivencia(q) => c::Operation::Survival {
+            input: entrada()?,
+            spec: q.clone(),
+        },
         Operacion::Contraste(q) => c::Operation::Test {
             input: entrada()?,
             test: q.clone(),
@@ -1397,6 +1439,7 @@ fn a_nodo(paso: &Paso, dataset: &str) -> Option<c::Node> {
 /// Posiciones de tarjetas en el lienzo (coordenadas de escena). Fuera del grafo.
 #[derive(Debug, Clone, Default)]
 pub struct Disposicion {
+    pub automaticos: Vec<PasoId>,
     pub posiciones: BTreeMap<PasoId, [f32; 2]>,
 }
 
@@ -1425,17 +1468,116 @@ impl Disposicion {
         self.posiciones.remove(&id);
         let paso = doc.paso(&id).unwrap();
         let mut candidato = base;
-        let ocupado = |p: [f32; 2], pos: &BTreeMap<PasoId, [f32; 2]>| {
-            pos.iter().any(|(otro, q)| {
-                (q[0] - p[0]).abs() < Self::ANCHO
-                    && p[1] < q[1] + doc.paso(otro).map_or(128., crate::lienzo::alto) + 10.
-                    && q[1] < p[1] + crate::lienzo::alto(paso) + 10.
-            })
-        };
-        while ocupado(candidato, &self.posiciones) {
-            candidato[1] += Self::SEPARACION_Y;
+        let height = crate::lienzo::alto(paso);
+        let mut occupied: Vec<_> = self
+            .posiciones
+            .iter()
+            .filter(|(_, q)| (q[0] - base[0]).abs() < Self::ANCHO + 16.)
+            .filter_map(|(other, q)| Some((q[1], q[1] + crate::lienzo::alto(doc.paso(other)?))))
+            .collect();
+        occupied.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for (top, bottom) in occupied {
+            if candidato[1] + height + 16. <= top {
+                break;
+            }
+            candidato[1] = candidato[1].max(bottom + 16.);
         }
         self.posiciones.insert(id, candidato);
+    }
+
+    /// Distribye resultados hermanos sin mover las tarjetas ya colocadas.
+    pub fn agrupar_resultados(
+        &mut self,
+        doc: &Documento,
+        ids: &[PasoId],
+        size: eframe::egui::Vec2,
+    ) {
+        self.automaticos.clear();
+        let leaves: Vec<_> = ids
+            .iter()
+            .filter_map(|id| doc.paso(id))
+            .filter(|p| !p.op.tipo().produce_tabla())
+            .collect();
+        if leaves.len() < 3 {
+            return;
+        }
+        let Some(parent) = leaves[0].entrada.as_deref() else {
+            return;
+        };
+        if leaves
+            .iter()
+            .any(|p| p.entrada.as_deref() != Some(parent) || !p.enlaces.is_empty())
+        {
+            return;
+        }
+        let Some(&[x, y]) = self.posiciones.get(parent) else {
+            return;
+        };
+        let Some(source) = doc.paso(parent) else {
+            return;
+        };
+        let axis = y + crate::lienzo::alto(source) / 2.;
+        let heights: Vec<_> = leaves.iter().map(|p| crate::lienzo::alto(p)).collect();
+        let other: Vec<_> = doc
+            .pasos
+            .iter()
+            .filter(|p| !leaves.iter().any(|l| l.id == p.id))
+            .filter_map(|p| {
+                self.posiciones
+                    .get(&p.id)
+                    .map(|[a, b]| (*a, *b, *b + crate::lienzo::alto(p)))
+            })
+            .collect();
+        let left = other.iter().fold(x, |v, o| v.min(o.0));
+        let mut best = 0.;
+        for columns in 1..=leaves.len().div_ceil(2).min(8) {
+            let mut locations = Vec::new();
+            let mut top_edge = other.iter().fold(axis, |v, o| v.min(o.1));
+            let mut bottom = other.iter().fold(axis, |v, o| v.max(o.2));
+            for col in 0..columns {
+                let first = locations.len();
+                let remaining = leaves.len() - first;
+                let last = col + 1 == columns;
+                let count = if last {
+                    remaining
+                } else {
+                    2 * (remaining / (2 * (columns - col))).max(1)
+                };
+                let group = &heights[first..first + count];
+                let height = group.iter().sum::<f32>() + 16. * (count - 1) as f32;
+                // Un pasillo central permite llevar cables a la siguiente columna.
+                let offset = if last {
+                    height / 2.
+                } else {
+                    group[..count / 2].iter().sum::<f32>() + 16. * (count / 2) as f32
+                };
+                let mut top = axis - offset;
+                for (j, h) in group.iter().enumerate() {
+                    if !last && j == count / 2 {
+                        top += 16.;
+                    }
+                    locations.push([x + (col + 1) as f32 * Self::SEPARACION_X, top]);
+                    top_edge = top_edge.min(top);
+                    bottom = bottom.max(top + h);
+                    top += h + 16.;
+                }
+            }
+            if locations.iter().zip(&heights).any(|([a, b], h)| {
+                other.iter().any(|(ox, oy, end)| {
+                    (a - ox).abs() < Self::ANCHO + 16. && *b < end + 16. && b + h + 16. > *oy
+                })
+            }) {
+                continue;
+            }
+            let width = x - left + columns as f32 * Self::SEPARACION_X + Self::ANCHO + 60.;
+            let scale = (size.x / width).min(size.y / (bottom - top_edge + 72.));
+            if scale > best {
+                best = scale;
+                self.automaticos = leaves.iter().map(|p| p.id.clone()).collect();
+                self.posiciones
+                    .extend(leaves.iter().map(|p| p.id.clone()).zip(locations));
+            }
+        }
     }
 
     /// Hace sitio para un paso insertado: desplaza a la derecha los descendientes.

@@ -28,6 +28,7 @@ mod inspector;
 mod lienzo;
 mod proyecto;
 pub mod studio;
+mod supervivencia;
 mod tabla;
 mod tema;
 

@@ -13,9 +13,11 @@ pub(super) fn request(
     model: String,
     prompt: String,
     stop: Stop,
+    options: super::usage::Options,
 ) -> Result<String, String> {
     if local && i == 0 {
-        return codex(&prompt, &stop).map_err(|e| format!("Codex · {e} · codex login"));
+        return codex(&prompt, &stop, &model, &options)
+            .map_err(|e| format!("Codex · {model} · {e}"));
     }
     if local && i == 1 {
         return super::mcp::ask(&prompt, &stop);
@@ -69,6 +71,9 @@ pub(super) fn request(
             ureq::Error::StatusCode(c) => format!("HTTP {c}"),
             _ => "API · connection / key".into(),
         })?;
+    if let Ok(v) = serde_json::from_str::<Value>(&raw) {
+        options.record(&v["usage"])
+    }
     decode(&raw)
 }
 fn decode(raw: &str) -> Result<String, String> {
@@ -80,8 +85,59 @@ fn decode(raw: &str) -> Result<String, String> {
         .map(str::to_string)
         .ok_or("API · invalid response".into())
 }
-fn command() -> Command {
-    #[cfg(not(windows))]
+pub(super) fn models() -> super::usage::Models {
+    let catalog = command()
+        .args(["debug", "models"])
+        .stdin(Stdio::null())
+        .output()
+        .ok()
+        .and_then(|output| serde_json::from_slice::<Value>(&output.stdout).ok());
+    catalog
+        .iter()
+        .filter_map(|v| v["models"].as_array())
+        .flatten()
+        .filter(|m| m["visibility"] == "list")
+        .filter_map(|m| {
+            Some((
+                m["slug"].as_str()?.to_owned(),
+                m["supported_reasoning_levels"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|v| v["effort"].as_str())
+                    .filter(|v| matches!(*v, "low" | "medium" | "high" | "xhigh" | "max"))
+                    .map(str::to_owned)
+                    .collect(),
+            ))
+        })
+        .collect()
+}
+pub(super) fn command() -> Command {
+    #[cfg(target_os = "linux")]
+    let cmd = {
+        static CLI: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+        let executable = CLI.get_or_init(|| {
+            let version = |path: &std::path::Path| {
+                let output = Command::new(path).arg("--version").output().ok()?;
+                let text = std::str::from_utf8(&output.stdout).ok()?;
+                let mut parts = text.split_whitespace().nth(1)?.split('.');
+                Some([
+                    parts.next()?.parse::<u32>().ok()?,
+                    parts.next()?.parse().ok()?,
+                    parts.next()?.parse().ok()?,
+                ])
+            };
+            let bundled = std::path::PathBuf::from("/usr/lib/chatgpt/resources/codex");
+            let default = std::path::PathBuf::from("codex");
+            if version(&bundled) > version(&default) {
+                bundled
+            } else {
+                default
+            }
+        });
+        Command::new(executable)
+    };
+    #[cfg(not(any(windows, target_os = "linux")))]
     let cmd = Command::new("codex");
     #[cfg(windows)]
     {
@@ -123,13 +179,26 @@ pub(super) fn status() -> bool {
                 .contains("chatgpt")
         })
 }
-fn codex(s: &str, stop: &Stop) -> std::io::Result<String> {
+fn codex(
+    s: &str,
+    stop: &Stop,
+    model: &str,
+    options: &super::usage::Options,
+) -> std::io::Result<String> {
     let dir = tempfile::tempdir()?;
     let out = tempfile::tempfile()?;
     let mut cmd = command();
+    if !options.effort.is_empty() {
+        cmd.args([
+            "-c",
+            &format!("model_reasoning_effort={:?}", options.effort),
+        ]);
+    }
     let mut child = cmd
         .args([
             "exec",
+            "--model",
+            model.trim(),
             "--ignore-user-config",
             "--ephemeral",
             "--disable",
@@ -170,6 +239,13 @@ fn codex(s: &str, stop: &Stop) -> std::io::Result<String> {
     out.rewind()?;
     let mut raw = String::new();
     out.take(1024 * 1024).read_to_string(&mut raw)?;
+    for v in raw
+        .lines()
+        .filter_map(|s| serde_json::from_str::<Value>(s).ok())
+        .filter(|v| v["type"] == "turn.completed")
+    {
+        options.record(&v["usage"])
+    }
     raw.lines()
         .rev()
         .filter_map(|s| serde_json::from_str::<Value>(s).ok())
@@ -177,6 +253,61 @@ fn codex(s: &str, stop: &Stop) -> std::io::Result<String> {
         .and_then(|v| v["item"]["text"].as_str().map(str::to_owned))
         .ok_or(std::io::ErrorKind::InvalidData.into())
 }
+pub(super) fn login() -> bool {
+    command()
+        .arg("login")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success())
+        && status()
+}
+
+pub(super) fn go_models() -> Vec<String> {
+    let agent = ureq::Agent::config_builder()
+        .max_redirects(0)
+        .timeout_global(Some(Duration::from_secs(8)))
+        .build()
+        .new_agent();
+    let Ok(raw) = agent
+        .get("https://opencode.ai/inference/go/v1/models")
+        .call()
+        .and_then(|mut r| r.body_mut().read_to_string())
+    else {
+        return vec![];
+    };
+    go_catalog(&raw)
+}
+fn go_catalog(raw: &str) -> Vec<String> {
+    let Ok(v) = serde_json::from_str::<Value>(raw) else {
+        return vec![];
+    };
+    v["data"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|m| {
+            m.pointer("/api/chat-completions/base_url")
+                .and_then(Value::as_str)
+                == Some("https://opencode.ai/inference/go/openai/v1")
+        })
+        .filter_map(|m| m["id"].as_str())
+        .filter(|s| !s.is_empty() && s.len() < 120)
+        .map(str::to_string)
+        .collect()
+}
+#[test]
+fn go_compatible() {
+    let data = r#"{"data":[{"id":"a","api":{"chat-completions":{"base_url":"https://opencode.ai/inference/go/openai/v1"}}},{"id":"b"}]}"#;
+    assert_eq!(go_catalog(data), vec!["a"]);
+    if std::env::var_os("TAMIZ_GO_CATALOG_TEST").is_some() {
+        let models = go_models();
+        assert!(!models.is_empty());
+        println!("{} compatible", models.len());
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -192,7 +323,13 @@ mod tests {
     #[test]
     #[ignore = "uses ChatGPT login"]
     fn live() {
-        let r = super::codex("Output just lm(y ~ x)", &Default::default()).unwrap();
+        let r = super::codex(
+            "Output just lm(y ~ x)",
+            &Default::default(),
+            &super::models()[0].0,
+            &Default::default(),
+        )
+        .unwrap();
         assert!(r.contains("lm(y ~ x)"), "{r}")
     }
 }

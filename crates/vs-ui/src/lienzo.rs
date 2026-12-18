@@ -117,6 +117,31 @@ fn entradas(op: &Operacion) -> Vec<(&'static str, &str, Color32)> {
                 (crate::textos::tr("Y · Predicha"), objetivo, tema::tono(Y)),
             ]
         }
+        Operacion::Supervivencia(q) => {
+            let mut v = vec![
+                (crate::supervivencia::time(), q.time.as_str(), tema::tono(X)),
+                (
+                    crate::supervivencia::event(),
+                    q.event.as_str(),
+                    tema::tono(Y),
+                ),
+            ];
+            match &q.method {
+                c::SurvivalMethod::LogRank(g) => {
+                    v.push((crate::textos::tr("Grupo"), g, crate::supervivencia::color()))
+                }
+                c::SurvivalMethod::Cox(xs) => {
+                    for x in xs {
+                        v.push(("X", x, tema::tono(X)))
+                    }
+                    if xs.len() < 12 {
+                        v.push(("+ X", "", tema::tono(X)))
+                    }
+                }
+                _ => {}
+            }
+            v
+        }
         Operacion::Contraste(q) => {
             let mut v = vec![("X", q.x.as_str(), tema::tono(X))];
             if !q.kind.single() {
@@ -231,6 +256,25 @@ fn asignar(app: &mut App, id: String, indice: usize, col: String) {
                     *objetivo = col;
                 }
             }
+            Operacion::Supervivencia(q) => {
+                if !q.columns().contains(&col.as_str()) {
+                    match indice {
+                        0 => q.time = col,
+                        1 => q.event = col,
+                        _ => match &mut q.method {
+                            c::SurvivalMethod::LogRank(g) => *g = col,
+                            c::SurvivalMethod::Cox(xs) => {
+                                if indice - 2 < xs.len() {
+                                    xs[indice - 2] = col
+                                } else if xs.len() < 12 {
+                                    xs.push(col)
+                                }
+                            }
+                            _ => {}
+                        },
+                    }
+                }
+            }
             Operacion::Contraste(c::Hypothesis { x, y, .. }) | Operacion::Par { x, y, .. } => {
                 if (indice == 0 && col == *y) || (indice == 1 && col == *x) {
                     std::mem::swap(x, y)
@@ -302,6 +346,39 @@ pub fn cabecera(app: &mut App, ui: &mut Ui) {
                 app.zoom_manual = false;
             }
         }
+        if !estrecho
+            && app.modo == ModoLienzo::Lienzo
+            && {
+                let mut outputs = app
+                    .doc
+                    .pasos
+                    .iter()
+                    .filter(|p| !p.op.tipo().produce_tabla());
+                let first = outputs.next().and_then(|p| p.entrada.as_ref());
+                first.is_some()
+                    && outputs.clone().count() >= 2
+                    && outputs.all(|p| p.entrada.as_ref() == first)
+            }
+            && ui
+                .button(if crate::textos::ingles() {
+                    "Compact"
+                } else {
+                    "Compactar"
+                })
+                .clicked()
+        {
+            let ids = app
+                .doc
+                .pasos
+                .iter()
+                .filter(|p| !p.op.tipo().produce_tabla())
+                .map(|p| p.id.clone())
+                .collect::<Vec<_>>();
+            app.disp
+                .agrupar_resultados(&app.doc, &ids, app.tamano_lienzo);
+            app.encuadrar = true;
+            app.zoom_manual = false;
+        }
         let lista = app.modo == ModoLienzo::Lista;
         let (icono, clave) = if lista {
             (Icono::Lienzo, "lienzo.modo.lienzo")
@@ -345,6 +422,11 @@ fn lienzo(app: &mut App, ui: &mut Ui) {
     let cambio = (disponible.size() - app.tamano_lienzo).abs();
     if cambio.x > 1. || cambio.y > 1. {
         app.tamano_lienzo = disponible.size();
+        let ids = std::mem::take(&mut app.disp.automaticos);
+        if !ids.is_empty() {
+            app.disp
+                .agrupar_resultados(&app.doc, &ids, app.tamano_lienzo);
+        }
         app.zoom_manual = false;
         app.encuadrar = true;
     }
@@ -481,10 +563,15 @@ let origen = ruta.iter().rev().find_map(|pid| {
                     }
                     continue;
                 }
+                let canal=!paso.op.tipo().produce_tabla() && paso.enlaces.is_empty()
+                    && hasta.x-desde.x>Disposicion::SEPARACION_X;
                 let activo = camino.contains(&paso.id) && camino.contains(entrada);
                 let puertos = entradas(&paso.op);
                 if puertos.is_empty() {
-                    conexion(ui, desde, hasta, activo, !camino.is_empty() && !activo);
+                    if canal{
+                        let color=if activo{tema::acento()}else{tema::borde_fuerte()};
+                        ramal(ui,desde,hasta,color);
+                    }else{conexion(ui, desde, hasta, activo, !camino.is_empty() && !activo);}
                 }
                 let mut cables: Vec<_> = puertos
                     .iter()
@@ -523,6 +610,12 @@ let origen = ruta.iter().rev().find_map(|pid| {
                                     + (entradas(&pe.op).len() as f32 + j as f32 + 0.5) * FILA,
                             )
                         });
+                    if canal {
+                        let junction=pos2(inicio.x+22.,a[1]+alto(pe)/2.);
+                        ui.painter().line_segment([inicio,junction],Stroke::new(1.6,color));
+                        ramal(ui,junction,fin,color);
+                        continue;
+                    }
                     let dx = ((fin.x - inicio.x) * 0.45).max(28.);
                     ui.painter().add(CubicBezierShape::from_points_stroke(
                         [inicio, inicio + vec2(dx, 0.), fin - vec2(dx, 0.), fin],
@@ -532,7 +625,7 @@ let origen = ruta.iter().rev().find_map(|pid| {
                     ));
                 }
                 // «+» para insertar entre pasos.
-                let medio = desde.lerp(hasta, 0.5);
+                let medio = if canal{hasta-vec2(16.,0.)}else{desde.lerp(hasta, 0.5)};
                 let zona = Rect::from_center_size(medio, Vec2::splat(22.0));
                 let r = ui.interact(zona, Id::unique(("insertar", &paso.id)), Sense::click());
                 let cerca = ui.rect_contains_pointer(zona.expand(16.0));
@@ -940,6 +1033,11 @@ let origen = ruta.iter().rev().find_map(|pid| {
             }
             app.seleccionar(Some(id));
         }
+        Some(AccionLienzo::RequiereSelector) => app.notificar(if crate::textos::ingles() {
+            "Connect a variable from Select variables, a calculation or a new table."
+        } else {
+            "Conecta una salida de Elegir variables, un cálculo o una tabla creada."
+        }),
         Some(AccionLienzo::Incompatible) => app.notificar(crate::textos::tr(
             "Conecta variables de la misma rama y anteriores al paso de destino.",
         )),
@@ -953,6 +1051,7 @@ let origen = ruta.iter().rev().find_map(|pid| {
             }
         }
         Some(AccionLienzo::Mover(id, delta)) => {
+            app.disp.automaticos.clear();
             if let Some(p) = app.disp.posiciones.get_mut(&id) {
                 p[0] += delta.x;
                 p[1] += delta.y;
@@ -987,6 +1086,7 @@ enum AccionLienzo {
     Enlazar(String, usize, String, String),
     Nombre(String, String),
     Incompatible,
+    RequiereSelector,
     Seleccionar(PasoId),
     Mover(PasoId, Vec2),
     Paleta(Destino, Pos2),
@@ -1009,6 +1109,18 @@ fn rejilla(ui: &Ui, r: Rect) {
             painter.circle_filled(pos2(x as f32 * paso, y as f32 * paso), 1.0, tema::rejilla());
         }
     }
+}
+
+fn ramal(ui: &Ui, start: Pos2, end: Pos2, color: Color32) {
+    let elbow = pos2(end.x - 32., start.y);
+    ui.painter()
+        .line_segment([start, elbow], Stroke::new(1.6, color));
+    ui.painter().add(CubicBezierShape::from_points_stroke(
+        [elbow, elbow + vec2(14., 0.), end - vec2(30., 0.), end],
+        false,
+        Color32::TRANSPARENT,
+        Stroke::new(1.8, color),
+    ));
 }
 
 fn conexion(ui: &Ui, desde: Pos2, hasta: Pos2, activa: bool, atenuada: bool) {
@@ -1062,6 +1174,7 @@ pub fn condicion_rama(app: &App, id: &str) -> String {
 fn cifra_resultado(app: &App, step: &c::Step) -> Option<(String, u64)> {
     let f = &app.formato;
     match step {
+        c::Step::Survival { survival: r, .. } => Some((crate::supervivencia::stat(r), r.n)),
         c::Step::Test { report, .. } => Some((crate::contrastes::p(report.p), report.n)),
         c::Step::Pair { value, n, .. } | c::Step::Mean { value, n, .. } => {
             Some((f.compacto(*value), *n))
@@ -1095,6 +1208,7 @@ fn tarjeta(app: &App, ui: &mut Ui, id: &str, seleccionada: bool) -> Option<Accio
     let op_id = paso.op.id_catalogo();
     let categoria = catalogo::spec(op_id).map_or(c::Category::Data, |s| s.category);
     let color_cat = match &paso.op {
+        Operacion::Supervivencia(_) => crate::supervivencia::color(),
         Operacion::Contraste(q) => crate::contrastes::color(q.kind),
         Operacion::Calcular { operador, .. } if operador.is_model() => {
             catalogo::familia(*operador).1
@@ -1259,12 +1373,25 @@ fn tarjeta(app: &App, ui: &mut Ui, id: &str, seleccionada: bool) -> Option<Accio
         };
         let vigente = matches!(estado, EstadoPaso::Vigente(_));
         let unidad = match &paso.op {
-            Operacion::Contraste(_) | Operacion::Par { .. } => "",
+            Operacion::Supervivencia(_) | Operacion::Contraste(_) | Operacion::Par { .. } => "",
             _ => paso.op.columna().unwrap_or_default(),
         };
         let (cifra, n) = step
             .and_then(|s| cifra_resultado(app, s))
             .map_or(("—".to_owned(), None), |(c, n)| (c, Some(n)));
+        if let Some(c::Step::Survival { survival: r, .. }) = step
+            && !r.terms.is_empty()
+        {
+            let t = &r.terms[0];
+            texto_recortado(
+                painter,
+                pos2(rect.left() + 14., rect.bottom() - 42.),
+                &format!("{} · {}", t.name, crate::contrastes::p(t.p)),
+                14.,
+                if vigente { color_cat } else { tema::tenue() },
+                rect.width() - 28.,
+            );
+        }
         let color_cifra = if vigente {
             tema::texto()
         } else {
@@ -1303,7 +1430,18 @@ fn tarjeta(app: &App, ui: &mut Ui, id: &str, seleccionada: bool) -> Option<Accio
             Some(n) => tf("tarjeta.n", &[("n", &app.formato.numero(n as f64))]),
             None => String::new(),
         };
-        let linea = if meta.is_empty() {
+        let linea = if let Some(c::Step::Survival { survival: r, .. }) = step
+            && !r.terms.is_empty()
+        {
+            format!(
+                "{meta} · {}",
+                r.terms
+                    .iter()
+                    .map(|t| t.name.as_str())
+                    .collect::<Vec<_>>()
+                    .join(" + ")
+            )
+        } else if meta.is_empty() {
             condicion_rama(app, id)
         } else {
             format!("{meta} · {}", condicion_rama(app, id))
@@ -1455,7 +1593,9 @@ fn tarjeta(app: &App, ui: &mut Ui, id: &str, seleccionada: bool) -> Option<Accio
             painter,
             pos2(x + 12., cy),
             &if nombres.is_empty() {
-                if i == 0 {
+                if matches!(paso.op, Operacion::Supervivencia(_)) {
+                    (*rol).into()
+                } else if i == 0 {
                     crate::textos::tr("X (predictoras)").into()
                 } else {
                     crate::textos::tr("Y (predicha)").into()
@@ -1509,10 +1649,14 @@ fn tarjeta(app: &App, ui: &mut Ui, id: &str, seleccionada: bool) -> Option<Accio
                     },
                 );
         } else if let Some(v) = soltado::<String>(&drop) {
-            accion = if paso.entrada.is_none() {
-                app.doc
-                    .fuente()
-                    .map(|f| AccionLienzo::Enlazar(id.into(), i, f.id.clone(), (*v).clone()))
+            accion = if matches!(
+                paso.op,
+                Operacion::Calcular {
+                    operando: Operando::Modelo { .. },
+                    ..
+                }
+            ) {
+                Some(AccionLienzo::RequiereSelector)
             } else {
                 Some(AccionLienzo::Variable(id.into(), i, (*v).clone()))
             };

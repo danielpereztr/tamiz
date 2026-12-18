@@ -63,3 +63,24 @@ Ejecuta `scripts/paquete-linux` en la máquina de compilación. El paquete permi
 Ejecuta `cargo test --workspace --locked` y `cargo clippy --workspace --all-targets --locked -- -D warnings`. Compara `cargo run --locked -p vs-desktop -- --demo` con `Rscript --vanilla contract/reference.R`. R solo se usa como referencia.
 
 El [contrato](contract/README.md) define los datos que intercambian la interfaz y el motor. La [revisión de producto](docs/review.md) distingue lo probado de lo pendiente. Los planes de entrega y los partes de los equipos son históricos. El [despliegue universitario](docs/validacion.md) sigue pendiente de validación.
+
+## Supervivencia
+
+Abre `ejemplos/supervivencia.csv`. Son datos simulados de 160 personas. Cada fila contiene meses de seguimiento, evento (1 si ocurrió, 0 si acabó el seguimiento sin observarlo), grupo y edad.
+
+En **Operaciones → Modelos → Supervivencia**, conecta las columnas desde **Elegir variables** o usa los selectores de parámetros. También puedes ejecutar los tres análisis en Código.
+
+```
+select(meses, evento, grupo, edad)
+km(meses, evento)
+logrank(meses, evento, grupo)
+cox(meses, evento, grupo, edad)
+```
+
+- **Kaplan–Meier** estima la probabilidad de continuar sin evento. Pasa el puntero por la curva para consultar el intervalo de confianza.
+- **Log-rank** compara dos grupos. Las medianas del ejemplo son 9 y 21 meses. Hasta el mes 36, el tiempo medio sin evento (RMST) es 12,21 y 19,56 meses, respectivamente. Fíjate en las personas en riesgo antes de interpretar el final de las curvas.
+- **Cox** admite de 1 a 12 covariables numéricas. Codifica categorías con indicadores y deja una categoría de referencia. El HR de grupo es 0,486 al ajustar por edad. La C de Harrell mide la concordancia en la misma muestra. Para evaluar generalización hacen falta datos independientes.
+
+Los tres métodos excluyen filas incompletas para sus variables. Se asume una observación por persona y censura por la derecha. Comprueba el supuesto de riesgos proporcionales por separado. Tamiz no lo verifica automáticamente.
+
+Prueba en el chat «Analiza el tiempo hasta el evento. Evento 1 significa que ocurrió y 0 indica censura. Compara los grupos y ajusta por edad. Explica los resultados y sus limitaciones».
