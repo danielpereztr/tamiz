@@ -182,6 +182,9 @@ pub fn traducir(diag: &Diagnostic, doc: &Documento) -> Mensaje {
             tf("error.desbordamiento.detalle", &[("paso", &nombre)]),
             paso.and_then(|p| editar(p, "accion.editar_paso")),
         ),
+        "MATCH_DUPLICATE"=>("ID".into(),crate::preparar::tr("Hay varias coincidencias para un ID. Permite varias filas si quieres conservarlas todas.","Multiple matches for an ID. Allow multiple rows to keep all matches.").into(),None),
+        "NO_MATCHES"=>("ID".into(),crate::preparar::tr("No hay coincidencias. Comprueba las claves y los ceros iniciales.","No matches. Check keys and leading zeros.").into(),None),
+        "UNCORRECTED"=>("123".into(),crate::preparar::tr("Quedan textos sin corregir.","Some text remains uncorrected.").into(),None),
         "RESOURCE_LIMIT" => (
             t("error.recursos.titulo").to_owned(),
             t("error.recursos.detalle").to_owned(),

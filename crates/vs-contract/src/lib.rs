@@ -283,6 +283,11 @@ pub struct Row {
 pub type JobId = u64;
 #[derive(Debug, Clone, PartialEq)]
 pub enum Command {
+    Prepare {
+        dataset: String,
+        path: PathBuf,
+        operation: Preparation,
+    },
     /// An already selected worksheet range, encoded in memory. The path is for display.
     ImportRange {
         path: PathBuf,
@@ -518,5 +523,35 @@ impl SurvivalReport {
             }
         }
         m
+    }
+}
+
+/// Materialize a new source without modifying either input.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Preparation {
+    Match {
+        right: String,
+        left_key: String,
+        right_key: String,
+        only_matches: bool,
+        expand: bool,
+    },
+    Numeric {
+        column: String,
+        name: String,
+        comma: bool,
+        fixes: std::collections::BTreeMap<String, f64>,
+        missing: bool,
+    },
+}
+pub fn parse_decimal(s: &str, comma: bool) -> Option<f64> {
+    let s = s.trim();
+    if comma && s.contains('.') {
+        return None;
+    }
+    if comma && s.contains(',') {
+        finite_number(&s.replace(',', "."))
+    } else {
+        finite_number(s)
     }
 }

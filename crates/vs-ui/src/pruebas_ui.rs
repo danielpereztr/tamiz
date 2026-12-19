@@ -3145,3 +3145,44 @@ $$\frac{\sum_{i=1}^{n} x_i}{n}$$"#,
     assert_eq!(h.state().otros.len(), 1);
     assert_eq!(h.state().doc.fuente().unwrap().id, id);
 }
+
+#[test]
+fn lote_cruce_y_limpieza() {
+    let motor = vs_engine::LocalEngine::new(Arc::new(|| {})).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let a = dir.path().join("a.csv");
+    let b = dir.path().join("b.csv");
+    std::fs::write(&a, "id,peso\n1,80\n2,7O\n3,60\n").unwrap();
+    std::fs::write(&b, "id,edad\n2,55\n1,66\n").unwrap();
+    let mut app = App::nueva(Box::new(motor), Opciones::default());
+    app.sesion.agrupar = Duration::ZERO;
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1440., 960.))
+        .with_context_setup(tema::aplicar)
+        .build_ui_state(|ui, app: &mut App| app.mostrar(ui), app);
+    pasos(&mut h, 5);
+    h.state_mut().abrir_varios(vec![a, b], true);
+    esperar(&mut h, "Cruzar tablas");
+    h.get_by_label("Cruzar tablas").click();
+    esperar(&mut h, "Crear tabla");
+    captura(&mut h, "cruce");
+    h.get_by_label("Crear tabla").click();
+    pasos(&mut h, 35);
+    assert_eq!(h.state().otros.len(), 2);
+    let d = h.state().doc.dataset.as_ref().unwrap();
+    assert_eq!(d.filas, 3);
+    assert_eq!(d.columnas[2].nombre, "edad");
+    assert_eq!(d.columnas[2].ausentes, 1);
+    h.get_by_label("Convertir a número").click();
+    esperar(&mut h, "Crear tabla");
+    captura(&mut h, "limpieza");
+    h.get_by_label("Dejar sin dato los valores sin corregir")
+        .click();
+    pasos(&mut h, 5);
+    h.get_by_label("Crear tabla").click();
+    pasos(&mut h, 35);
+    assert_eq!(h.state().otros.len(), 3);
+    let d = h.state().doc.dataset.as_ref().unwrap();
+    assert_eq!(d.columnas[4].nombre, "peso_num");
+    assert_eq!(d.columnas[4].ausentes, 1);
+}

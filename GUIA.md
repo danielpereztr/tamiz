@@ -12,6 +12,14 @@ Ejecuta `scripts/tamiz` desde este repositorio con Rust y Cargo instalados. Abre
 
 Para tus propios datos, abre o arrastra un CSV UTF-8 con números y texto con cabeceras únicas, separador coma y punto decimal. Deja vacías las celdas ausentes. Revisa la importación antes de aceptarla. Las columnas con texto se conservan como categorías, incluidas las fechas escritas como texto. En **Filtrar filas** elige la columna y su etiqueta. En datos de Eurostat, selecciona una sola unidad antes de resumir los valores.
 
+## Cruzar y limpiar tablas
+
+1. Selecciona juntos `participantes.csv` y `seguimiento.csv` de la carpeta de ejemplos. Para incorporar más archivos usa **Datos → Añadir tablas…**. En Excel elige una hoja y un rango por archivo.
+2. Con participantes como tabla activa, elige **Cruzar tablas** y empareja `id` con `id`. Obtendrás cuatro filas. A 001 le corresponden dos visitas y 004 queda sin visitas registradas (`match_id = 0`). **Solo filas con coincidencia** devuelve tres filas. Los ID vacíos nunca coinciden. Si hay varias coincidencias por ID, debes permitir explícitamente que se repitan filas.
+3. En **Convertir a número**, selecciona `peso`. Corrige `7O` por `70` o márcalo como ausente. La corrección afecta a todas las apariciones del mismo texto. Usa `peso_num` en los cálculos y conserva `peso` para comprobar los cambios.
+
+Cada operación crea una copia independiente de los datos de partida. Guarda cada tabla que quieras conservar por separado con Ctrl+S.
+
 ## Abrir Excel
 
 Pulsa **Abrir Excel, CSV o proyecto** o arrastra un libro a la ventana. Selecciona la hoja, arrastra sobre las celdas o escribe un rango como `B2:Q55`. Cambia **Primera fila como nombres de columna** según tu tabla. Con esta opción activada, ese rango contiene 16 columnas y 53 filas de datos. Desactivada, contiene 54 filas y los nombres van de B a Q. Puedes probarlo con [la encuesta de ejemplo](crates/vs-ui/tests/encuesta.xlsx).

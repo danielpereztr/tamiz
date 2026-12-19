@@ -509,7 +509,10 @@ fn previsualizar(peticion: &c::Request, offset: u64, limit: u16) -> c::EventKind
 
 fn responder(command: &c::Command) -> Vec<c::EventKind> {
     match command {
-        c::Command::ImportRange { .. } | c::Command::Export { .. } | c::Command::Save { .. } => {
+        c::Command::Prepare { .. }
+        | c::Command::ImportRange { .. }
+        | c::Command::Export { .. }
+        | c::Command::Save { .. } => {
             vec![c::EventKind::Cancelled]
         }
         c::Command::Import { path } => {

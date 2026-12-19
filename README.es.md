@@ -1,6 +1,6 @@
 # Tamiz
 
-[English](README.md) · **Español** · [Descargar 0.0.6](https://github.com/danielpereztr/tamiz/releases/tag/0.0.6)
+[English](README.md) · **Español** · [Descargar 0.0.7](https://github.com/danielpereztr/tamiz/releases/tag/0.0.7)
 
 Tamiz es una aplicación de escritorio para hacer estadística conectando datos, variables y modelos. Puedes seguir una fila a través de un filtro, comparar dos ramas o conectar varias predictoras a una regresión y consultar los coeficientes. El motor de Rust ejecuta los cálculos en tu equipo.
 
@@ -31,8 +31,8 @@ El filtro excluye los dos ceros antes del logaritmo. La media y la regresión pa
 
 | Sistema | Paquete portátil | Después de extraer todo el contenido |
 | --- | --- | --- |
-| Windows x64 | [Descargar ZIP](https://github.com/danielpereztr/tamiz/releases/download/0.0.6/Tamiz-0.0.6-windows-x86_64.zip) | Abre `Tamiz.exe`. |
-| Linux x86-64 | [Descargar tar.gz](https://github.com/danielpereztr/tamiz/releases/download/0.0.6/Tamiz-0.0.6-linux-x86_64.tar.gz) | Abre un terminal en la carpeta extraída y ejecuta `./Tamiz`. |
+| Windows x64 | [Descargar ZIP](https://github.com/danielpereztr/tamiz/releases/download/0.0.7/Tamiz-0.0.7-windows-x86_64.zip) | Abre `Tamiz.exe`. |
+| Linux x86-64 | [Descargar tar.gz](https://github.com/danielpereztr/tamiz/releases/download/0.0.7/Tamiz-0.0.7-linux-x86_64.tar.gz) | Abre un terminal en la carpeta extraída y ejecuta `./Tamiz`. |
 
 Conserva la carpeta **ejemplos** junto al ejecutable. Puedes cambiar el idioma en la pantalla inicial o en **Más**. Ambas versiones necesitan OpenGL. La de Linux está pensada para sistemas recientes con glibc 2.39 o posterior. Hemos probado la de Windows con Wine. Falta validarla en Windows nativo.
 
@@ -52,6 +52,14 @@ En **Parámetros**, pulsa la **×** de una entrada para quitar solo esa conexió
 2. Selecciona el filtro. Con el umbral en 4, la rama inferior calcula la media de 4, 6 y 8. Da **6**. La rama superior conserva las cuatro puntuaciones conocidas y su media es **5**.
 3. Sube el umbral a 6. La media inferior pasa a **7**. Pulsa **Ver por qué se excluyeron** para distinguir una puntuación ausente de otra que queda por debajo del umbral.
 4. Prueba con 10. Ninguna fila cumple la condición y la media queda sin definir. Recupera el umbral anterior con **Ctrl+Z**.
+
+## Cruzar y limpiar tablas
+
+1. Selecciona juntos `participantes.csv` y `seguimiento.csv` de la carpeta de ejemplos. Para incorporar más archivos usa **Datos → Añadir tablas…**. En Excel elige una hoja y un rango por archivo.
+2. Con participantes como tabla activa, elige **Cruzar tablas** y empareja `id` con `id`. Obtendrás cuatro filas. A 001 le corresponden dos visitas y 004 queda sin visitas registradas (`match_id = 0`). **Solo filas con coincidencia** devuelve tres filas. Los ID vacíos nunca coinciden. Si hay varias coincidencias por ID, debes permitir explícitamente que se repitan filas.
+3. En **Convertir a número**, selecciona `peso`. Corrige `7O` por `70` o márcalo como ausente. La corrección afecta a todas las apariciones del mismo texto. Usa `peso_num` en los cálculos y conserva `peso` para comprobar los cambios.
+
+Cada operación crea una copia independiente de los datos de partida. Guarda cada tabla que quieras conservar por separado con Ctrl+S.
 
 ## Importar una hoja de cálculo
 

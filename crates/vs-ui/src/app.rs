@@ -21,6 +21,7 @@ pub struct Opciones {
     /// Selector de archivos nativo (vs-desktop). Sin él se escribe la ruta.
     pub exportar_csv: Option<SelectorExportacion>,
     pub guardar_como: Option<Box<dyn FnMut() -> Option<PathBuf>>>,
+    pub selector_varios: Option<Box<dyn FnMut() -> Vec<PathBuf>>>,
     pub selector_archivo: Option<Box<dyn FnMut() -> Option<PathBuf>>>,
     /// CSV que se abre al iniciar.
     pub abrir_al_inicio: Option<PathBuf>,
@@ -73,8 +74,10 @@ pub(crate) struct Analisis {
 
 pub struct App {
     pub studio: crate::studio::Studio,
+    pub(crate) prep: crate::preparar::Panel,
+    pub(crate) selector_varios: Option<Box<dyn FnMut() -> Vec<PathBuf>>>,
     pub(crate) generated: Option<tempfile::TempDir>,
-    excel: Option<crate::excel::Excel>,
+    pub(crate) excel: Option<crate::excel::Excel>,
     agregar_excel: bool,
     acerca: bool,
     marca: Option<egui::TextureHandle>,
@@ -153,6 +156,8 @@ impl App {
         doc.pregunta = opciones.pregunta.unwrap_or_default();
         let mut app = Self {
             studio: Default::default(),
+            prep: Default::default(),
+            selector_varios: opciones.selector_varios,
             generated: None,
             excel: None,
             agregar_excel: false,
@@ -219,7 +224,7 @@ impl App {
     }
 
     pub fn tiene_selector(&self) -> bool {
-        self.selector.is_some()
+        self.selector_varios.is_some() || self.selector.is_some()
     }
 
     // ── Edición ─────────────────────────────────────────────────────────
@@ -559,7 +564,10 @@ impl App {
     }
 
     pub fn examinar(&mut self) {
-        if let Some(selector) = self.selector.as_mut() {
+        if let Some(pick) = self.selector_varios.as_mut() {
+            let paths = pick();
+            self.abrir_varios(paths, false)
+        } else if let Some(selector) = self.selector.as_mut() {
             if let Some(ruta) = selector() {
                 self.abrir_archivo(ruta);
             }
@@ -854,6 +862,8 @@ impl App {
                 ui.add_space(10.);
                 ui.collapsing(crate::textos::tr("Historial de versiones"), |ui| {
                     ui.strong(env!("CARGO_PKG_VERSION"));
+                    ui.label(crate::preparar::tr("Carga múltiple, cruces por ID y limpieza numérica.","Multiple files, joins by ID and numeric cleanup."));
+                    ui.strong("0.0.6");
                     ui.label(if crate::textos::ingles(){"Survival models, linked results, Markdown, synthetic data and Codex usage."}else{"Supervivencia, resultados enlazados, Markdown, datos simulados y consumo de Codex."});
                     ui.strong("0.0.5");
                     ui.label(if crate::textos::ingles(){"Dedicated chat, access checks and animated proposals."}else{"Chat independiente, comprobación de acceso y propuestas animadas."});
@@ -880,7 +890,21 @@ impl App {
         self.sesion.recibir(&self.doc);
         self.fin_guardado();
         if let Importacion::Revisar { ruta, .. } = &self.sesion.importacion {
-            if self
+            if self.prep.pending.as_ref() == Some(ruta) {
+                self.prep.pending = None;
+                if self.doc.dataset.is_some() {
+                    self.agregar_tabla();
+                    if self.prep.dialog.take().is_some() {
+                        self.activar_tabla(self.otros.len() - 1);
+                        self.notificar(crate::preparar::tr(
+                            "Tabla creada. Las originales siguen en Datos.",
+                            "Table created. Originals are still in Data.",
+                        ));
+                    }
+                } else {
+                    self.confirmar_importacion();
+                }
+            } else if self
                 .generated
                 .as_ref()
                 .is_some_and(|d| ruta.starts_with(d.path()))
@@ -909,6 +933,24 @@ impl App {
             Importacion::Error { .. } | Importacion::Cancelada { .. } | Importacion::Inactiva
         ) {
             self.generated = None;
+        }
+        if matches!(
+            self.sesion.importacion,
+            Importacion::Error { .. } | Importacion::Cancelada { .. }
+        ) {
+            self.prep.pending = None;
+        }
+        if self.excel.is_none()
+            && matches!(
+                self.sesion.importacion,
+                Importacion::Inactiva | Importacion::Cancelada { .. }
+            )
+            && let Some(path) = self.prep.queue.pop_front()
+        {
+            if !crate::excel::admite(&path) {
+                self.prep.pending = Some(path.clone());
+            }
+            self.abrir_archivo(path);
         }
         self.archivos_soltados(&ctx);
         self.cierre(&ctx);
@@ -973,6 +1015,7 @@ impl App {
             }
         }
         biblioteca::mostrar_paleta(self, &ctx);
+        crate::preparar::mostrar(self, &ctx);
         if let Some(excel) = &mut self.excel {
             match excel.mostrar(&ctx) {
                 crate::excel::Accion::Esperar => {}
@@ -1171,9 +1214,7 @@ impl App {
                 .map(|f| f.path().to_path_buf())
                 .collect()
         });
-        if let Some(ruta) = soltados.into_iter().next() {
-            self.abrir_archivo(ruta);
-        }
+        self.abrir_varios(soltados, false);
         let encima = ctx.input(|i| !i.raw.hovered_files.is_empty());
         if encima {
             let pantalla = ctx.content_rect();
@@ -1197,7 +1238,8 @@ impl App {
         let ctrl = |k| KeyboardShortcut::new(Modifiers::COMMAND, k);
         let ctrl_mayus = |k| KeyboardShortcut::new(Modifiers::COMMAND | Modifiers::SHIFT, k);
         let escribiendo = ctx.text_edit_focused();
-        let modal = self.renombrar.is_some()
+        let modal = self.prep.dialog.is_some()
+            || self.renombrar.is_some()
             || self.grafico.abierto
             || self.comparar
             || self.borrar.is_some()

@@ -99,3 +99,4 @@ pub fn ejemplo(nombre: &str) -> std::path::PathBuf {
         .join(dir)
         .join(nombre)
 }
+mod preparar;

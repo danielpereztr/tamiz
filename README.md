@@ -1,6 +1,6 @@
 # Tamiz
 
-**English** · [Español](README.es.md) · [Download 0.0.6](https://github.com/danielpereztr/tamiz/releases/tag/0.0.6)
+**English** · [Español](README.es.md) · [Download 0.0.7](https://github.com/danielpereztr/tamiz/releases/tag/0.0.7)
 
 Tamiz is a desktop app for building statistical analyses by connecting data, variables and models. Follow a row through a filter, compare two branches, or connect several predictors to a regression and inspect the coefficients. Calculations run locally in Rust.
 
@@ -31,8 +31,8 @@ The filter excludes two zeros before taking the logarithm. Both analyses use the
 
 | Platform | Portable package | After extracting the entire archive |
 | --- | --- | --- |
-| Windows x64 | [Download ZIP](https://github.com/danielpereztr/tamiz/releases/download/0.0.6/Tamiz-0.0.6-windows-x86_64.zip) | Open `Tamiz.exe`. |
-| Linux x86-64 | [Download tar.gz](https://github.com/danielpereztr/tamiz/releases/download/0.0.6/Tamiz-0.0.6-linux-x86_64.tar.gz) | Open a terminal in the extracted folder and run `./Tamiz`. |
+| Windows x64 | [Download ZIP](https://github.com/danielpereztr/tamiz/releases/download/0.0.7/Tamiz-0.0.7-windows-x86_64.zip) | Open `Tamiz.exe`. |
+| Linux x86-64 | [Download tar.gz](https://github.com/danielpereztr/tamiz/releases/download/0.0.7/Tamiz-0.0.7-linux-x86_64.tar.gz) | Open a terminal in the extracted folder and run `./Tamiz`. |
 
 Keep the **ejemplos** folder next to the executable. Choose **English** on the welcome screen to switch from Spanish. Both builds require OpenGL. The Linux build targets recent systems with glibc 2.39 or later. We tested the Windows build under Wine. Native Windows testing is still pending.
 
@@ -52,6 +52,14 @@ Click **×** beside an input in the model inspector to disconnect it. Add a sepa
 2. Select the filter. With a threshold of 4, the lower branch averages 4, 6 and 8. The result is **6**. The upper branch still averages all four observed scores, giving **5**.
 3. Set the threshold to 6. The lower mean becomes **7**. Click **See why they were excluded** to distinguish a missing score from one below the threshold.
 4. Try 10. No rows qualify, so the mean is undefined. Restore the threshold or press **Ctrl+Z**.
+
+## Join and clean tables
+
+1. Open `participantes.csv` and `seguimiento.csv` together from the examples folder. Use **Data → Add tables…** for more files. For Excel, select a sheet and range per file.
+2. With participantes active, choose **Join tables** and match `id` to `id`. You get four rows. ID 001 has two visits and 004 has no matching record (`match_id = 0`). **Matching rows only** returns three rows. Empty IDs never match. Multiple matches require explicit permission to repeat rows.
+3. Choose **Convert to number** and select `peso`. Correct `7O` to `70` or mark it missing. Each correction applies to every occurrence of the same text. Use `peso_num` for calculations and keep `peso` for comparison.
+
+Each operation creates an independent snapshot of the source data. Save each table separately with Ctrl+S.
 
 ## Import a spreadsheet
 

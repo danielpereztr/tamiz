@@ -367,7 +367,7 @@ impl Sesion {
     pub fn importar_rango(&mut self, ruta: PathBuf, csv: Vec<u8>) {
         self.importar_comando(ruta.clone(), c::Command::ImportRange { path: ruta, csv });
     }
-    fn importar_comando(&mut self, ruta: PathBuf, comando: c::Command) {
+    pub(crate) fn importar_comando(&mut self, ruta: PathBuf, comando: c::Command) {
         self.cancelar_donde(|p| matches!(p, Proposito::Importar { .. } | Proposito::Ejemplos));
         let enviado = self.enviar(
             comando,

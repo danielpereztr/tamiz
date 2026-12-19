@@ -11,6 +11,7 @@ use std::{
 use vs_contract::*;
 
 mod hypotheses;
+mod prepare;
 mod survival;
 const MAX_CELLS: usize = 20_000_000;
 const BLOCK: usize = 4096;
@@ -105,7 +106,10 @@ fn check(cancelled: &AtomicBool) -> Result<()> {
 impl Session {
     pub(super) fn execute(&mut self, command: Command, cancelled: &AtomicBool) -> EventKind {
         let request = match &command {
-            Command::Save { .. } | Command::Import { .. } | Command::ImportRange { .. } => None,
+            Command::Prepare { .. }
+            | Command::Save { .. }
+            | Command::Import { .. }
+            | Command::ImportRange { .. } => None,
             Command::Export { request, .. }
             | Command::Evaluate(request)
             | Command::Preview { request, .. } => Some(request),
@@ -116,6 +120,13 @@ impl Session {
                 path,
                 header,
             } => self.save(dataset, path, header, cancelled),
+            Command::Prepare {
+                dataset,
+                path,
+                operation,
+            } => self
+                .prepare(dataset, path, operation, cancelled)
+                .map(EventKind::Imported),
             Command::Import { path } => self.import(path, cancelled).map(EventKind::Imported),
             Command::ImportRange { path, csv } => self
                 .read_table(path, std::io::Cursor::new(csv), None, cancelled)
@@ -263,6 +274,10 @@ impl Session {
                         match (col.get(row), &col.labels) {
                             (None, _) => writer.write_field(""),
                             (Some(v), Some(labels)) => writer.write_field(&labels[v as usize]),
+                            // Keep large numeric values distinct from digit-only identifiers.
+                            (Some(v), None) if header.is_some() && v >= 1e15 => {
+                                writer.write_field(format!("{v:e}"))
+                            }
                             (Some(v), None) => writer.write_field(v.to_string()),
                         }
                         .map_err(|_| error())?;
@@ -411,11 +426,14 @@ impl Session {
                     continue;
                 }
                 if dictionaries[index].is_none() {
-                    if let Some(n) = finite_number(cell) {
+                    let identifier = cell.len() > 1
+                        && (cell.starts_with('0') || cell.len() > 15)
+                        && cell.bytes().all(|b| b.is_ascii_digit());
+                    if !identifier && let Some(n) = finite_number(cell) {
                         data.push(Some(n));
                         continue;
                     }
-                    if cell.parse::<f64>().is_ok() {
+                    if !identifier && cell.parse::<f64>().is_ok() {
                         return Err(diagnostic(
                             "INVALID_CSV",
                             None,
@@ -473,6 +491,20 @@ impl Session {
             }
         }
         check(cancelled)?;
+        let columns: Vec<_> = names
+            .iter()
+            .map(str::to_owned)
+            .zip(columns.into_iter().map(Arc::new))
+            .collect();
+        Ok(self.register(path, project, rows, columns))
+    }
+    fn register(
+        &mut self,
+        path: &Path,
+        project: Option<String>,
+        rows: usize,
+        columns: Vec<(String, Arc<Data>)>,
+    ) -> Imported {
         let stem = path
             .file_stem()
             .and_then(|s| s.to_str())
@@ -483,11 +515,6 @@ impl Session {
             self.next_dataset += 1;
             dataset = format!("{stem}-{}", self.next_dataset);
         }
-        let columns: Vec<_> = names
-            .iter()
-            .map(str::to_owned)
-            .zip(columns.into_iter().map(Arc::new))
-            .collect();
         let metadata = columns
             .iter()
             .map(|(name, data)| Column {
@@ -508,12 +535,12 @@ impl Session {
                 selected: None,
             },
         );
-        Ok(Imported {
+        Imported {
             project,
             dataset,
             rows: rows as u64,
             columns: metadata,
-        })
+        }
     }
 
     fn linked_table(

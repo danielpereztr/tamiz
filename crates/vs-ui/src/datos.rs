@@ -75,6 +75,28 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
         }
     });
     ui.add_space(6.);
+    if !app.prep.queue.is_empty() {
+        ui.horizontal(|ui| {
+            ui.label(format!(
+                "{} · {}",
+                crate::preparar::tr("En cola", "Queued"),
+                app.prep.queue.len()
+            ));
+            if matches!(app.sesion.importacion, Importacion::Error { .. })
+                && ui
+                    .button(crate::preparar::tr("Continuar", "Continue"))
+                    .clicked()
+            {
+                app.sesion.descartar_importacion();
+            }
+            if ui
+                .button(crate::preparar::tr("Vaciar cola", "Clear queue"))
+                .clicked()
+            {
+                app.prep.queue.clear();
+            }
+        });
+    }
     match app.sesion.importacion.clone() {
         Importacion::EnCurso { ruta, progreso } => {
             egui::Frame::new()
@@ -178,6 +200,7 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
         }
         return;
     };
+    ui.add_enabled_ui(!leyendo, |ui| crate::preparar::acciones(app, ui, &dataset));
     otras_tablas(app, ui);
     ui.label(RichText::new(&dataset.nombre).strong());
     ui.label(

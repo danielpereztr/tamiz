@@ -86,7 +86,7 @@ fn main() -> ExitCode {
                     .add_filter("Tamiz", &["tamiz"])
                     .save_file()
             })),
-            selector_archivo: Some(Box::new(|| {
+            selector_varios: Some(Box::new(|| {
                 rfd::FileDialog::new()
                     .set_title(vs_ui::textos::tr("Abrir Excel, CSV o proyecto"))
                     .add_filter(
@@ -95,7 +95,8 @@ fn main() -> ExitCode {
                     )
                     .add_filter("Excel", &["xlsx", "xls", "xlsm", "xlsb"])
                     .add_filter("CSV", &["csv"])
-                    .pick_file()
+                    .pick_files()
+                    .unwrap_or_default()
             })),
             ..Default::default()
         };
